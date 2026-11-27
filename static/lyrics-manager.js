@@ -27,6 +27,7 @@ class LyricsManager {
       title: '',
       artist: '',
       youtubeTitle: '',
+      channel: '',
       alignLyricsRequested: false,
       whisperxAlignLanguageOverride: '',
       processLyricsLines: false,
@@ -90,6 +91,7 @@ class LyricsManager {
     this.state.title = '';
     this.state.artist = '';
     this.state.youtubeTitle = '';
+    this.state.channel = '';
     this.state.alignLyricsRequested = false;
     this.state.whisperxAlignLanguageOverride = '';
     this.state.processLyricsLines = false;
@@ -212,12 +214,17 @@ class LyricsManager {
   }
 
   /**
-   * Set title and artist for resolution
+   * Set title and artist for resolution.
+   * `channel` is the YouTube uploader: sent as inference evidence only, never
+   * used as the artist. Omit it to keep the current channel.
    */
-  setMetadata(title, artist, youtubeTitle = '') {
+  setMetadata(title, artist, youtubeTitle = '', channel = undefined) {
     this.state.title = title || '';
     this.state.artist = artist || '';
     this.state.youtubeTitle = youtubeTitle || '';
+    if (channel !== undefined) {
+      this.state.channel = channel || '';
+    }
     this.notifyListeners();
   }
 
@@ -314,6 +321,9 @@ class LyricsManager {
     }
     if (trigger === 'auto' && this.state.youtubeTitle) {
       payload.youtube_title = this.state.youtubeTitle;
+    }
+    if (trigger === 'auto' && this.state.channel) {
+      payload.channel = this.state.channel;
     }
 
     if (trigger == 'manual') {

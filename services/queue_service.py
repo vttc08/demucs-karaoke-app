@@ -8,6 +8,7 @@ from typing import List, Optional
 from sqlalchemy.orm import Session, joinedload, object_session
 from sqlalchemy import func
 from models import MediaItem, ProcessingTask, QueueItem, QueueItemCreate, QueueItemResponse, QueueStatus
+from services.known_artists import known_artists
 from config import settings
 from services.media_naming import build_media_stem
 from services.media_thumbnail_service import MediaThumbnailService
@@ -102,6 +103,8 @@ class QueueService:
                 self._rehome_media_item_assets(db, media_item, target_stem)
         else:
             raise ValueError("Either youtube_id or media_item_id is required")
+        if item.artist:
+            known_artists.invalidate()
 
         if not media_item.title and item.title:
             media_item.title = item.title

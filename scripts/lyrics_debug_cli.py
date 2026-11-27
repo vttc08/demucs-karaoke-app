@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from services.lyrics_service import LyricsService
+from services.title_parser import parse_title
 
 from scripts.lyrics_inference_cli import _load_sample_titles
 
@@ -66,14 +67,20 @@ async def _debug_title(
     raw_title: str,
     *,
     artist_hint: str | None = None,
+    channel: str | None = None,
     printer: Callable[[str], None] = print,
 ) -> None:
     printer("")
     printer(f"Input title: {raw_title}")
     if artist_hint:
         printer(f"Artist hint: {artist_hint}")
+    if channel:
+        printer(f"Channel: {channel}")
 
-    inferred = await service.infer_song_metadata(title=raw_title, artist=artist_hint)
+    extra = {"channel": channel} if channel else {}
+    parsed = parse_title(raw_title, channel=channel, artist_hint=artist_hint)
+    printer(f"Parser confidence: {parsed.confidence} ({', '.join(parsed.reasons) or '-'})")
+    inferred = await service.infer_song_metadata(title=raw_title, artist=artist_hint, **extra)
     printer(f"Inferred metadata: {_format_artist_title(inferred.title, inferred.artist)}")
     printer(f"Inference source: {inferred.source}")
     printer(f"Provider query title: {inferred.title}")
@@ -84,6 +91,7 @@ async def _debug_title(
             title=raw_title,
             artist=artist_hint,
             youtube_title=raw_title,
+            **extra,
         )
     except Exception as exc:  # pragma: no cover - user-facing debug output
         printer(f"Lyrics fetch error: {exc.__class__.__name__}: {exc}")
@@ -112,6 +120,7 @@ async def _run_menu(
     *,
     input_fn: Callable[[str], str] = input,
     printer: Callable[[str], None] = print,
+    channel: str | None = None,
 ) -> None:
     while True:
         printer("")
@@ -134,14 +143,14 @@ async def _run_menu(
                 printer("No title entered.")
                 continue
             artist_hint = input_fn("Artist hint (optional): ").strip() or None
-            await _debug_title(service, raw_title, artist_hint=artist_hint, printer=printer)
+            await _debug_title(service, raw_title, artist_hint=artist_hint, channel=channel, printer=printer)
             continue
         if choice.isdigit():
             index = int(choice) - 1
             if not 0 <= index < len(sample_titles):
                 printer("Invalid sample number.")
                 continue
-            await _debug_title(service, sample_titles[index], printer=printer)
+            await _debug_title(service, sample_titles[index], channel=channel, printer=printer)
             continue
 
         printer("Invalid choice. Enter a number, m, or q.")
@@ -151,10 +160,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Step through karaoke sample titles and debug lyrics provider lookups.",
     )
+    parser.add_argument(
+        "--channel",
+        default=None,
+        help="Optional YouTube channel (evidence only) applied to every title in this session.",
+    )
     return parser
 
 
-async def _main_async() -> int:
+async def _main_async(channel: str | None = None) -> int:
     service = LyricsService()
     sample_titles = _load_sample_titles()
     if not sample_titles:
@@ -163,14 +177,14 @@ async def _main_async() -> int:
 
     provider_chain = ", ".join(getattr(provider, "name", provider.__class__.__name__) for provider in service.providers)
     print(f"Provider chain: {provider_chain}")
-    await _run_menu(service, sample_titles)
+    await _run_menu(service, sample_titles, channel=channel)
     return 0
 
 
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    build_parser().parse_args()
-    return asyncio.run(_main_async())
+    args = build_parser().parse_args()
+    return asyncio.run(_main_async(channel=args.channel))
 
 
 if __name__ == "__main__":

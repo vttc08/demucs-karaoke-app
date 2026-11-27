@@ -48,7 +48,11 @@ class SongMetadataInferrer(Protocol):
     """Infers normalized title/artist from noisy YouTube metadata."""
 
     async def infer(self, title: str, artist: Optional[str] = None) -> InferredSong:
-        """Return normalized title/artist inference."""
+        """Return normalized title/artist inference.
+
+        Implementations may also accept ``channel: Optional[str]`` (the YouTube
+        uploader, used as evidence only); callers pass it only when known.
+        """
 
 
 class LyricsProvider(Protocol):

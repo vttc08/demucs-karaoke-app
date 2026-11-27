@@ -379,14 +379,21 @@ uv run scripts/lyrics_inference_cli.py --samples
 # Add custom titles
 uv run scripts/lyrics_inference_cli.py --title "JAY CHOU (周杰伦) - PIAO YI (飄移)"
 
+# Supply the YouTube channel as evidence (e.g. "<Artist> - Topic" uploads)
+uv run scripts/lyrics_inference_cli.py --title "荷塘月色" --channel "凤凰传奇 - Topic"
+
 # Interactive mode
 uv run scripts/lyrics_inference_cli.py --interactive
 ```
-Set `LASTFM_API_KEY` in `.env` to enable online Last.fm-assisted inference; otherwise the CLI uses regex-only local inference.
+Each result prints the local parser's `Confidence` and evidence `Reasons`. Library artists from the database are used as evidence automatically.
+
+Last.fm is optional. When `LASTFM_API_KEY` is set it is only queried for low-confidence parses. From 2026-12-01 Last.fm keys only work if the key owner has Last.fm Pro; without a usable key, inference uses the local parser only.
 
 ### Lyrics provider debug CLI
 ```bash
 uv run scripts/lyrics_debug_cli.py
+# optionally apply a channel to every title in the session
+uv run scripts/lyrics_debug_cli.py --channel "Sing King"
 ```
 Use this menu-driven helper to step through the bundled karaoke titles or paste a custom YouTube title, then inspect the inferred metadata, provider, and editable lyrics box.
 

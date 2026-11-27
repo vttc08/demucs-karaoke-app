@@ -452,6 +452,8 @@ The stage page uses a websocket-first model:
   - `services/lyrics_types.py`: shared contracts and payload dataclasses used by providers, the service, and custom modules
   - `services/lyrics_service.py`: orchestration (`LyricsService.resolve_lyrics`) and cue parsing utilities
   - `services/lyrics_inference.py`: metadata inference (`YouTubeTitleInferrer`) to normalize noisy YouTube titles into title/artist pairs
+  - `services/title_parser.py`: keyless local title parser used by the inferrer (see "Title parsing" below)
+  - `services/known_artists.py`: TTL-cached set of library artists (`MediaItem.artist`) used as parser evidence; invalidated when queue adds or media renames write an artist
   - `services/lyrics_providers.py`: built-in provider implementations (`MusixmatchLyricsProvider`, `NeteaseLyricsProvider`, `LRCLibLyricsProvider`)
   - `services/lyrics_provider_loader.py`: importlib-based loader for user-defined provider modules configured through `LYRICS_PROVIDER_CUSTOM_PATHS`
 - `lyrics_service.py` is intentionally limited to orchestration and parsing. It re-exports the shared contracts and built-in provider classes for compatibility, but it does not define duplicate provider, inference, or payload implementations.
@@ -461,6 +463,13 @@ The stage page uses a websocket-first model:
   completed timed lyrics (including TTML upgrades) are persisted as canonical
   `.json` sidecars so media scans can rediscover them consistently.
 - Unsynced lyrics can still be persisted as sidecars for future/manual overlay handling.
+- Title parsing (`services/title_parser.parse_title`) splits a title into segments, classifies each (noise, title marker, qualifier, featured credit, attribution, name), then orients artist/title from explicit evidence and returns a `confidence` of `high`/`medium`/`low` with short `reasons`:
+  - strong evidence: `《》`/non-label `【】` title markers, a CJK title next to its pinyin, `"<Artist> - Topic"` channels, a channel that matches a title segment or names a library artist, library artists, attribution phrases (`made famous by` ...), performer phrases (`X 演唱 Y`), and an explicit artist hint;
+  - weak evidence: multi-artist conjunctions, pronouns/lowercase words in titles, interior noise brackets, common Chinese surnames, known title-first karaoke vendors; otherwise artist-first;
+  - an unspaced hyphen between Latin letters is never a separator (`Anne-Marie`, `a-ha`), and accents/non-Latin text are preserved;
+  - the YouTube channel is evidence only and is never returned as the artist unless one of the rules above matches.
+  The approach borrows ideas (keyword lists, attribution phrases, CJK bracket conventions) from PiKaraoke's metadata parser but is an independent implementation; `lyrics/metadata_parser.py` is kept only as reference material.
+- `YouTubeTitleInferrer` returns `high`/`medium` local parses immediately. Last.fm `track.search` is consulted only for `low` confidence parses and only when `LASTFM_API_KEY` is set. `GET /api/search/infer` and `POST /api/lyrics/resolve` accept an optional `channel`; the queue modal sends the selected result's channel there instead of pre-filling it as the artist.
 - Provider payloads may expose typed alternate representations. Musixmatch keeps its LRC as the base result and may add validated TTML using the track ISRC; the shared lyrics editor keeps LRC selected by default and exposes a compact TTML upgrade/restore toggle for WhisperX-sensitive workflows.
 
 ## Software Stack

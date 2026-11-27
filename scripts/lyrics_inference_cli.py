@@ -13,6 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from services.lyrics_service import LyricsService
+from services.title_parser import parse_title
 
 
 def _load_sample_titles() -> list[str]:
@@ -26,10 +27,12 @@ async def _infer_batch(
     service: LyricsService,
     titles: Iterable[str],
     artist_hint: str | None = None,
+    channel: str | None = None,
 ) -> list[dict[str, str | None]]:
     rows: list[dict[str, str | None]] = []
+    extra = {"channel": channel} if channel else {}
     for original in titles:
-        inferred = await service.infer_song_metadata(title=original, artist=artist_hint)
+        inferred = await service.infer_song_metadata(title=original, artist=artist_hint, **extra)
         rows.append(
             {
                 "original": original,
@@ -39,6 +42,28 @@ async def _infer_batch(
             }
         )
     return rows
+
+
+def _library_artists() -> Iterable[str]:
+    from services.known_artists import known_artists
+
+    return known_artists.get()
+
+
+def _explain_rows(
+    rows: list[dict[str, str | None]],
+    channel: str | None,
+    artist_hint: str | None,
+    known_artists: Iterable[str] | None = None,
+) -> None:
+    """Add the local parser's confidence and evidence reasons to each row."""
+    artists = list(_library_artists() if known_artists is None else known_artists)
+    for row in rows:
+        parsed = parse_title(
+            row["original"] or "", channel=channel, artist_hint=artist_hint, known_artists=artists
+        )
+        row["confidence"] = parsed.confidence
+        row["reasons"] = ",".join(parsed.reasons)
 
 
 def _print_compact(rows: list[dict[str, str | None]]) -> None:
@@ -55,6 +80,9 @@ def _print_compact(rows: list[dict[str, str | None]]) -> None:
             metadata = "None"
         print(f"Parsing title: {row['original']}")
         print(f"Metadata: {metadata}")
+        if row.get("confidence"):
+            print(f"Confidence: {row['confidence']}")
+            print(f"Reasons: {row.get('reasons') or '-'}")
         print(f"Source: {row['source'] or 'unknown'}\n")
 
 
@@ -65,7 +93,9 @@ async def _run_interactive(service: LyricsService) -> None:
         if not raw:
             break
         artist_hint = input("artist hint (optional): ").strip() or None
-        rows = await _infer_batch(service, [raw], artist_hint=artist_hint)
+        channel = input("channel (optional): ").strip() or None
+        rows = await _infer_batch(service, [raw], artist_hint=artist_hint, channel=channel)
+        _explain_rows(rows, channel=channel, artist_hint=artist_hint)
         _print_compact(rows)
 
 
@@ -83,7 +113,8 @@ async def _main_async(args: argparse.Namespace) -> int:
         merged.append(title)
 
     if merged:
-        rows = await _infer_batch(service, merged, artist_hint=args.artist)
+        rows = await _infer_batch(service, merged, artist_hint=args.artist, channel=args.channel)
+        _explain_rows(rows, channel=args.channel, artist_hint=args.artist)
         if args.json:
             print(json.dumps(rows, ensure_ascii=False, indent=2))
         else:
@@ -117,6 +148,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--artist",
         default=None,
         help="Optional artist hint applied to non-interactive inputs.",
+    )
+    parser.add_argument(
+        "--channel",
+        default=None,
+        help="Optional YouTube channel (evidence only) applied to non-interactive inputs.",
     )
     parser.add_argument(
         "--interactive",

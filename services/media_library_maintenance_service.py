@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from config import settings
 from models import MediaItem, QueueItem, QueueStatus
+from services.known_artists import known_artists
 from services.media_naming import build_media_stem
 from services.media_thumbnail_service import MediaThumbnailService
 from services.queue_service import QueueService
@@ -124,6 +125,7 @@ class MediaLibraryMaintenanceService:
         normalized_artist = self.queue_service._normalize_optional_metadata(artist)
         media_item.title = normalized_title
         media_item.artist = normalized_artist
+        known_artists.invalidate()
 
         renamed_files = 0
         target_stem: str | None = None

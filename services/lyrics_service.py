@@ -77,9 +77,19 @@ class LyricsService:
         self._custom_providers_cache = providers
         return providers
 
-    async def infer_song_metadata(self, title: str, artist: Optional[str] = None) -> InferredSong:
-        """Infer normalized metadata for downstream lyrics providers."""
-        inferred = await self.metadata_inferrer.infer(title=title, artist=artist)
+    async def infer_song_metadata(
+        self,
+        title: str,
+        artist: Optional[str] = None,
+        channel: Optional[str] = None,
+    ) -> InferredSong:
+        """Infer normalized metadata for downstream lyrics providers.
+
+        ``channel`` is the YouTube uploader; it is evidence only and is passed to
+        the inferrer only when provided, so older inferrers keep working.
+        """
+        kwargs = {"channel": channel} if channel else {}
+        inferred = await self.metadata_inferrer.infer(title=title, artist=artist, **kwargs)
         logger.debug(
             "Inferred lyrics metadata title=%r artist=%r source=%s",
             inferred.title,
@@ -94,12 +104,13 @@ class LyricsService:
         artist: Optional[str] = None,
         youtube_title: Optional[str] = None,
         infer: Optional[bool] = True,
+        channel: Optional[str] = None,
     ) -> Optional[LyricsPayload]:
         """Resolve lyrics payload with provider fallback behavior."""
         lookup_title = (youtube_title or title).strip()
         logger.debug("Got YouTube title=%r artist=%r", lookup_title, artist)
         if infer:
-            inferred_song = await self.infer_song_metadata(title=lookup_title, artist=artist)
+            inferred_song = await self.infer_song_metadata(title=lookup_title, artist=artist, channel=channel)
         else:
             inferred_song = InferredSong(title=lookup_title, artist=artist, source="input")
         if not inferred_song.title:

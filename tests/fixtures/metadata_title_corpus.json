@@ -1,0 +1,1753 @@
+{
+ "description": "YouTube search results (yt-dlp flat search, 2026-11-26) for songs in a home library, hand-labelled with accepted artist/title aliases. Used as a regression benchmark for services/title_parser.py. See docs/metadata-inference-provider-research.md. library_artists are the artist names present in that library's filenames.",
+ "library_artists": [
+  "Illenium",
+  "Sia",
+  "Carys",
+  "Marshmello",
+  "Kenny Loggins",
+  "Linkin Park",
+  "Eagles",
+  "Glass Animals",
+  "Ava Max",
+  "Cole Swindell",
+  "Taylor Swift",
+  "曲婉婷",
+  "Phil Chang",
+  "朴树",
+  "Amy Sand",
+  "齐秦",
+  "Miriam Yeung",
+  "罗大佑",
+  "周杰伦"
+ ],
+ "items": [
+  {
+   "title": "Illenium - Beautiful Creatures  Feat. MAX Karaoke ver.",
+   "channel": "Sound Ville",
+   "duration": 245,
+   "artists": [
+    "illenium"
+   ],
+   "titles": [
+    "beautiful creatures"
+   ]
+  },
+  {
+   "title": "Barbatuques - Beautiful Creatures - from Rio 2 (Lyrics)",
+   "channel": "Sttrawdjdjdb",
+   "duration": 124,
+   "artists": [
+    "barbatuques"
+   ],
+   "titles": [
+    "beautiful creatures"
+   ]
+  },
+  {
+   "title": "Barbatuques - Beautiful Creatures ( LYRIC HD )",
+   "channel": "LYRIC HD",
+   "duration": 133,
+   "artists": [
+    "barbatuques"
+   ],
+   "titles": [
+    "beautiful creatures"
+   ]
+  },
+  {
+   "title": "Illenium - Beautiful Creatures (Lyrics / Lyric Video) Feat. MAX",
+   "channel": "WaveMusic",
+   "duration": 241,
+   "artists": [
+    "illenium"
+   ],
+   "titles": [
+    "beautiful creatures"
+   ]
+  },
+  {
+   "title": "Illenium - Beautiful Creatures (feat. MAX)",
+   "channel": "MrSuicideSheep",
+   "duration": 241,
+   "artists": [
+    "illenium"
+   ],
+   "titles": [
+    "beautiful creatures"
+   ]
+  },
+  {
+   "title": "Illenium - Beautiful Creatures (Lyric Video) ft. MAX",
+   "channel": "Aminium Music",
+   "duration": 241,
+   "artists": [
+    "illenium"
+   ],
+   "titles": [
+    "beautiful creatures"
+   ]
+  },
+  {
+   "title": "Katy Perry ft. Juicy J - Dark Horse (Karaoke Version)",
+   "channel": "Sing King",
+   "duration": 240,
+   "artists": [
+    "katy perry"
+   ],
+   "titles": [
+    "dark horse"
+   ]
+  },
+  {
+   "title": "Amanda Marshall - Dark Horse (Karaoke with BV)",
+   "channel": "Ian Austin",
+   "duration": 298,
+   "artists": [
+    "amanda marshall"
+   ],
+   "titles": [
+    "dark horse"
+   ]
+  },
+  {
+   "title": "Dark Horse - Katy Perry ft. Juicy J (Karaoke Songs With Lyrics - Original Key)",
+   "channel": "Musisi Karaoke",
+   "duration": 234,
+   "artists": [
+    "katy perry"
+   ],
+   "titles": [
+    "dark horse"
+   ]
+  },
+  {
+   "title": "Katy Perry - Dark Horse ft. Juicy J",
+   "channel": "Katy Perry",
+   "duration": 225,
+   "artists": [
+    "katy perry"
+   ],
+   "titles": [
+    "dark horse"
+   ]
+  },
+  {
+   "title": "Katy Perry - Dark Horse ft. Juicy J",
+   "channel": "Pizza Music",
+   "duration": 214,
+   "artists": [
+    "katy perry"
+   ],
+   "titles": [
+    "dark horse"
+   ]
+  },
+  {
+   "title": "Katy Perry - Dark Horse ft. Juicy J",
+   "channel": "LatinHype",
+   "duration": 219,
+   "artists": [
+    "katy perry"
+   ],
+   "titles": [
+    "dark horse"
+   ]
+  },
+  {
+   "title": "Sia - Chandelier (Karaoke Version)",
+   "channel": "Sing King",
+   "duration": 234,
+   "artists": [
+    "sia"
+   ],
+   "titles": [
+    "chandelier"
+   ]
+  },
+  {
+   "title": "Chandelier - Sia | Karaoke Version | KaraFun",
+   "channel": "KaraFun Karaoke",
+   "duration": 227,
+   "artists": [
+    "sia"
+   ],
+   "titles": [
+    "chandelier"
+   ]
+  },
+  {
+   "title": "Chandelier - Sia Karaoke 【With Guide Melody】 Instrumental",
+   "channel": "EdKara",
+   "duration": 222,
+   "artists": [
+    "sia"
+   ],
+   "titles": [
+    "chandelier"
+   ]
+  },
+  {
+   "title": "Sia - Chandelier (Official Video)",
+   "channel": "Sia",
+   "duration": 232,
+   "artists": [
+    "sia"
+   ],
+   "titles": [
+    "chandelier"
+   ]
+  },
+  {
+   "title": "Sia - Chandelier (Lyrics) \"I'm gonna swing from the chandelier From the chandelier\"",
+   "channel": "Unique Sound",
+   "duration": 217,
+   "artists": [
+    "sia"
+   ],
+   "titles": [
+    "chandelier"
+   ]
+  },
+  {
+   "title": "Sia - Chandelier (Lyrics)",
+   "channel": "7clouds Country",
+   "duration": 217,
+   "artists": [
+    "sia"
+   ],
+   "titles": [
+    "chandelier"
+   ]
+  },
+  {
+   "title": "Eazy E – No More ?'s (karaoke)",
+   "channel": "Lemmy Caution Karaoke",
+   "duration": 249,
+   "artists": [
+    "eazy e",
+    "eazy-e"
+   ],
+   "titles": [
+    "no more",
+    "no more ?'s"
+   ]
+  },
+  {
+   "title": "No More (Elvis Presley) - Karaoke",
+   "channel": "CLUB LavaMajaa Karaoke",
+   "duration": 253,
+   "artists": [
+    "elvis",
+    "elvis presley"
+   ],
+   "titles": [
+    "no more"
+   ]
+  },
+  {
+   "title": "No more - Elvis (Kareoke)",
+   "channel": "YLiang1688",
+   "duration": 147,
+   "artists": [
+    "elvis",
+    "elvis presley"
+   ],
+   "titles": [
+    "no more"
+   ]
+  },
+  {
+   "title": "CARYS - No More (Official Music Video)",
+   "channel": "CARYS",
+   "duration": 186,
+   "artists": [
+    "carys"
+   ],
+   "titles": [
+    "no more"
+   ]
+  },
+  {
+   "title": "CARYS  - No More [Official Lyric Video]",
+   "channel": "CARYS",
+   "duration": 190,
+   "artists": [
+    "carys"
+   ],
+   "titles": [
+    "no more"
+   ]
+  },
+  {
+   "title": "CARYS - No More (Lyrics)",
+   "channel": "Cassiopeia",
+   "duration": 192,
+   "artists": [
+    "carys"
+   ],
+   "titles": [
+    "no more"
+   ]
+  },
+  {
+   "title": "Marshmello, Anne Marie - FRIENDS (Karaoke Version)",
+   "channel": "Sing King",
+   "duration": 221,
+   "artists": [
+    "anne marie",
+    "anne-marie",
+    "marshmello"
+   ],
+   "titles": [
+    "friends"
+   ]
+  },
+  {
+   "title": "FRIENDS - Anne Marie, Marshmello (Karaoke Songs With Lyrics - Original Key)",
+   "channel": "Musisi Karaoke",
+   "duration": 232,
+   "artists": [
+    "anne marie",
+    "anne-marie",
+    "marshmello"
+   ],
+   "titles": [
+    "friends"
+   ]
+  },
+  {
+   "title": "The Rembrandts - I'll Be There For You (Friends Theme Song) (Karaoke Version)",
+   "channel": "Sing King",
+   "duration": 220,
+   "artists": [
+    "rembrandts",
+    "the rembrandts"
+   ],
+   "titles": [
+    "i'll be there for you"
+   ]
+  },
+  {
+   "title": "Marshmello & Anne-Marie - FRIENDS (Lyric Video) *OFFICIAL FRIENDZONE ANTHEM*",
+   "channel": null,
+   "duration": 206,
+   "artists": [
+    "anne marie",
+    "anne-marie",
+    "marshmello"
+   ],
+   "titles": [
+    "friends"
+   ]
+  },
+  {
+   "title": "Marshmello & Anne-Marie - FRIENDS (Music Video) *OFFICIAL FRIENDZONE ANTHEM*",
+   "channel": null,
+   "duration": 232,
+   "artists": [
+    "anne marie",
+    "anne-marie",
+    "marshmello"
+   ],
+   "titles": [
+    "friends"
+   ]
+  },
+  {
+   "title": "Marshmello & Anne-Marie - FRIENDS (Lyrics)",
+   "channel": null,
+   "duration": 203,
+   "artists": [
+    "anne marie",
+    "anne-marie",
+    "marshmello"
+   ],
+   "titles": [
+    "friends"
+   ]
+  },
+  {
+   "title": "Kenny Loggins - Danger Zone (Karaoke Version)",
+   "channel": null,
+   "duration": 235,
+   "artists": [
+    "kenny loggins"
+   ],
+   "titles": [
+    "danger zone"
+   ]
+  },
+  {
+   "title": "Kenny Loggins - Danger Zone - Karaoke Version from Zoom Karaoke",
+   "channel": null,
+   "duration": 220,
+   "artists": [
+    "kenny loggins"
+   ],
+   "titles": [
+    "danger zone"
+   ]
+  },
+  {
+   "title": "Kenny Loggins - Danger Zone (Karaoke Version)",
+   "channel": null,
+   "duration": 223,
+   "artists": [
+    "kenny loggins"
+   ],
+   "titles": [
+    "danger zone"
+   ]
+  },
+  {
+   "title": "Kenny Loggins - Danger Zone (Official Video - Top Gun)",
+   "channel": null,
+   "duration": 226,
+   "artists": [
+    "kenny loggins"
+   ],
+   "titles": [
+    "danger zone"
+   ]
+  },
+  {
+   "title": "Kenny Loggins - Danger Zone (Official Audio - Top Gun)",
+   "channel": null,
+   "duration": 213,
+   "artists": [
+    "kenny loggins"
+   ],
+   "titles": [
+    "danger zone"
+   ]
+  },
+  {
+   "title": "Kenny Loggins - Danger Zone (Lyrics)",
+   "channel": null,
+   "duration": 217,
+   "artists": [
+    "kenny loggins"
+   ],
+   "titles": [
+    "danger zone"
+   ]
+  },
+  {
+   "title": "Linkin Park - In The End (Karaoke Version)",
+   "channel": "Sing King",
+   "duration": 226,
+   "artists": [
+    "linkin park"
+   ],
+   "titles": [
+    "in the end"
+   ]
+  },
+  {
+   "title": "Linkin Park - In The End [(CC Karaoke / Instrumental)",
+   "channel": "CC Karaoke X",
+   "duration": 216,
+   "artists": [
+    "linkin park"
+   ],
+   "titles": [
+    "in the end"
+   ]
+  },
+  {
+   "title": "Linkin Park - In The End [Karaoke] [sing with Mike]",
+   "channel": "Essendiel Karaoke",
+   "duration": 219,
+   "artists": [
+    "linkin park"
+   ],
+   "titles": [
+    "in the end"
+   ]
+  },
+  {
+   "title": "In The End [Official HD Music Video] - Linkin Park",
+   "channel": "Linkin Park",
+   "duration": 219,
+   "artists": [
+    "linkin park"
+   ],
+   "titles": [
+    "in the end"
+   ]
+  },
+  {
+   "title": "In the End",
+   "channel": "Linkin Park",
+   "duration": 217,
+   "artists": [
+    "linkin park"
+   ],
+   "titles": [
+    "in the end"
+   ]
+  },
+  {
+   "title": "Linkin Park - In the End (Lyrics)",
+   "channel": "Taj Tracks",
+   "duration": 217,
+   "artists": [
+    "linkin park"
+   ],
+   "titles": [
+    "in the end"
+   ]
+  },
+  {
+   "title": "Eagles - Hotel California (Karaoke)",
+   "channel": "Miditech Karaoke",
+   "duration": 386,
+   "artists": [
+    "eagles",
+    "the eagles"
+   ],
+   "titles": [
+    "hotel california"
+   ]
+  },
+  {
+   "title": "Hotel California - Eagles (Karaoke Version)",
+   "channel": "Karaoke PH",
+   "duration": 386,
+   "artists": [
+    "eagles",
+    "the eagles"
+   ],
+   "titles": [
+    "hotel california"
+   ]
+  },
+  {
+   "title": "Eagles – Hotel California 🎤 Karaoke ⚡Rock 70's",
+   "channel": "Vocal Hero Karaoke Rock",
+   "duration": 392,
+   "artists": [
+    "eagles",
+    "the eagles"
+   ],
+   "titles": [
+    "hotel california"
+   ]
+  },
+  {
+   "title": "Eagles - Hotel California (Live 1977) (Official Video) [HD]",
+   "channel": "Eagles",
+   "duration": 405,
+   "artists": [
+    "eagles",
+    "the eagles"
+   ],
+   "titles": [
+    "hotel california"
+   ]
+  },
+  {
+   "title": "Eagles - Hotel California (Official Audio)",
+   "channel": "Eagles",
+   "duration": 392,
+   "artists": [
+    "eagles",
+    "the eagles"
+   ],
+   "titles": [
+    "hotel california"
+   ]
+  },
+  {
+   "title": "The Eagles - Hell Freezes Over 1994 - Hotel California HQ",
+   "channel": "Alessandro Ferluga",
+   "duration": 430,
+   "artists": [
+    "eagles",
+    "the eagles"
+   ],
+   "titles": [
+    "hotel california"
+   ]
+  },
+  {
+   "title": "Glass Animals - Heat Waves (Karaoke Version)",
+   "channel": "Sing King",
+   "duration": 235,
+   "artists": [
+    "glass animals"
+   ],
+   "titles": [
+    "heat waves"
+   ]
+  },
+  {
+   "title": "Glass Animals - Heat Waves (Karaoke Version)",
+   "channel": "Sing Note",
+   "duration": 247,
+   "artists": [
+    "glass animals"
+   ],
+   "titles": [
+    "heat waves"
+   ]
+  },
+  {
+   "title": "Glass Animals - Heat Waves (Piano Karaoke)",
+   "channel": "Sing2Piano | Piano Karaoke Instrumentals",
+   "duration": 219,
+   "artists": [
+    "glass animals"
+   ],
+   "titles": [
+    "heat waves"
+   ]
+  },
+  {
+   "title": "Glass Animals - Heat Waves (Official Video)",
+   "channel": "Glass Animals",
+   "duration": 236,
+   "artists": [
+    "glass animals"
+   ],
+   "titles": [
+    "heat waves"
+   ]
+  },
+  {
+   "title": "Glass Animals - Heat Waves",
+   "channel": "LatinHype",
+   "duration": 240,
+   "artists": [
+    "glass animals"
+   ],
+   "titles": [
+    "heat waves"
+   ]
+  },
+  {
+   "title": "Glass Animals - Heat Waves (Lyrics)",
+   "channel": "Glass Animals",
+   "duration": 239,
+   "artists": [
+    "glass animals"
+   ],
+   "titles": [
+    "heat waves"
+   ]
+  },
+  {
+   "title": "Ava Max - Who's Laughing Now (Karaoke Version)",
+   "channel": "Sing King",
+   "duration": 206,
+   "artists": [
+    "ava max"
+   ],
+   "titles": [
+    "who's laughing now"
+   ]
+  },
+  {
+   "title": "Jessie J - Who's Laughing Now (Karaoke Version)",
+   "channel": "Sing King",
+   "duration": 247,
+   "artists": [
+    "jessie j"
+   ],
+   "titles": [
+    "who's laughing now"
+   ]
+  },
+  {
+   "title": "Ava Max - Who's Laughing Now (Official Karaoke Instrumental) | SongJam",
+   "channel": "Songjam: Official Karaoke",
+   "duration": 190,
+   "artists": [
+    "ava max"
+   ],
+   "titles": [
+    "who's laughing now"
+   ]
+  },
+  {
+   "title": "Ava Max - Who's Laughing Now [Official Music Video]",
+   "channel": "Ava Max",
+   "duration": 197,
+   "artists": [
+    "ava max"
+   ],
+   "titles": [
+    "who's laughing now"
+   ]
+  },
+  {
+   "title": "Ava Max - Who's Laughing Now [Official Lyric Video]",
+   "channel": "Ava Max",
+   "duration": 180,
+   "artists": [
+    "ava max"
+   ],
+   "titles": [
+    "who's laughing now"
+   ]
+  },
+  {
+   "title": "Ava Max - Who's Laughing Now (Lyrics)",
+   "channel": "7clouds",
+   "duration": 179,
+   "artists": [
+    "ava max"
+   ],
+   "titles": [
+    "who's laughing now"
+   ]
+  },
+  {
+   "title": "Cole Swindell - She Had Me at Heads Carolina (Karaoke Version)",
+   "channel": "PARTY TYME KARAOKE CHANNEL",
+   "duration": 206,
+   "artists": [
+    "cole swindell"
+   ],
+   "titles": [
+    "she had me at heads carolina"
+   ]
+  },
+  {
+   "title": "Cole Swindell - She Had Me At Heads Carolina [Karaoke Version]",
+   "channel": "MEE Karaoke",
+   "duration": 205,
+   "artists": [
+    "cole swindell"
+   ],
+   "titles": [
+    "she had me at heads carolina"
+   ]
+  },
+  {
+   "title": "She Had Me at Heads Carolina - Cole Swindell | Karaoke Version | KaraFun",
+   "channel": "KaraFun Karaoke",
+   "duration": 212,
+   "artists": [
+    "cole swindell"
+   ],
+   "titles": [
+    "she had me at heads carolina"
+   ]
+  },
+  {
+   "title": "Cole Swindell - She Had Me At Heads Carolina (Official Music Video)",
+   "channel": "Cole Swindell",
+   "duration": 207,
+   "artists": [
+    "cole swindell"
+   ],
+   "titles": [
+    "she had me at heads carolina"
+   ]
+  },
+  {
+   "title": "Cole Swindell - She Had Me At Heads Carolina (Audio)",
+   "channel": "Cole Swindell",
+   "duration": 207,
+   "artists": [
+    "cole swindell"
+   ],
+   "titles": [
+    "she had me at heads carolina"
+   ]
+  },
+  {
+   "title": "Cole Swindell - She Had Me At Heads Carolina (Lyrics)",
+   "channel": "Lyrics Planet",
+   "duration": 245,
+   "artists": [
+    "cole swindell"
+   ],
+   "titles": [
+    "she had me at heads carolina"
+   ]
+  },
+  {
+   "title": "Enchanted - Taylor Swift (Karaoke)",
+   "channel": "Mi Balmz Karaoke Tracks",
+   "duration": 367,
+   "artists": [
+    "taylor swift"
+   ],
+   "titles": [
+    "enchanted",
+    "enchanted (taylor's version)"
+   ]
+  },
+  {
+   "title": "Enchanted - Taylor Swift  Karaoke【No Guide Melody】",
+   "channel": "EdKara",
+   "duration": 357,
+   "artists": [
+    "taylor swift"
+   ],
+   "titles": [
+    "enchanted",
+    "enchanted (taylor's version)"
+   ]
+  },
+  {
+   "title": "Enchanted - Taylor Swift (Acoustic karaoke)",
+   "channel": "Acoustic Lounge",
+   "duration": 381,
+   "artists": [
+    "taylor swift"
+   ],
+   "titles": [
+    "enchanted",
+    "enchanted (taylor's version)"
+   ]
+  },
+  {
+   "title": "Taylor Swift - Enchanted (Taylor's Version) (Lyric Video)",
+   "channel": "Taylor Swift",
+   "duration": 357,
+   "artists": [
+    "taylor swift"
+   ],
+   "titles": [
+    "enchanted",
+    "enchanted (taylor's version)"
+   ]
+  },
+  {
+   "title": "Taylor Swift - Enchanted",
+   "channel": "LatinHype",
+   "duration": 353,
+   "artists": [
+    "taylor swift"
+   ],
+   "titles": [
+    "enchanted",
+    "enchanted (taylor's version)"
+   ]
+  },
+  {
+   "title": "Enchanted🌷Taylor Swift 가사 해석 [The Eras Tour LIVE]",
+   "channel": "코밋",
+   "duration": 259,
+   "artists": [
+    "taylor swift"
+   ],
+   "titles": [
+    "enchanted",
+    "enchanted (taylor's version)"
+   ]
+  },
+  {
+   "title": "Wo De Ge Sheng Li ( 我的歌声里 ) Female Karaoke Mandarin - No Vocal",
+   "channel": null,
+   "duration": 205,
+   "artists": [
+    "wanting",
+    "wanting qu",
+    "曲婉婷"
+   ],
+   "titles": [
+    "wo de ge sheng li",
+    "you exist in my song",
+    "我的歌声里",
+    "我的歌聲裡",
+    "我的歌聲里"
+   ]
+  },
+  {
+   "title": "曲婉婷 - 我的歌声里 (karaoke with pinyin)",
+   "channel": null,
+   "duration": 212,
+   "artists": [
+    "wanting",
+    "wanting qu",
+    "曲婉婷"
+   ],
+   "titles": [
+    "wo de ge sheng li",
+    "you exist in my song",
+    "我的歌声里",
+    "我的歌聲裡",
+    "我的歌聲里"
+   ]
+  },
+  {
+   "title": "曲婉婷-我的歌声里(高清版)-2012-国语-(伴奏)-KTV",
+   "channel": null,
+   "duration": 212,
+   "artists": [
+    "wanting",
+    "wanting qu",
+    "曲婉婷"
+   ],
+   "titles": [
+    "wo de ge sheng li",
+    "you exist in my song",
+    "我的歌声里",
+    "我的歌聲裡",
+    "我的歌聲里"
+   ]
+  },
+  {
+   "title": "Wanting 曲婉婷 - 我的歌声里 (You Exist In My Song) [Trad. Chinese] [Official Music Video]",
+   "channel": "NettwerkMusic and Wanting",
+   "duration": 215,
+   "artists": [
+    "wanting",
+    "wanting qu",
+    "曲婉婷"
+   ],
+   "titles": [
+    "wo de ge sheng li",
+    "you exist in my song",
+    "我的歌声里",
+    "我的歌聲裡",
+    "我的歌聲里"
+   ]
+  },
+  {
+   "title": "我的歌声里 曲婉婷 (歌词版)",
+   "channel": "GM Lyric",
+   "duration": 219,
+   "artists": [
+    "wanting",
+    "wanting qu",
+    "曲婉婷"
+   ],
+   "titles": [
+    "wo de ge sheng li",
+    "you exist in my song",
+    "我的歌声里",
+    "我的歌聲裡",
+    "我的歌聲里"
+   ]
+  },
+  {
+   "title": "[HD] 曲婉婷 Wanting - 我的歌聲裡 Live in Hong Kong @ Mira Mall Hong Kong",
+   "channel": "Mok Mok",
+   "duration": 203,
+   "artists": [
+    "wanting",
+    "wanting qu",
+    "曲婉婷"
+   ],
+   "titles": [
+    "wo de ge sheng li",
+    "you exist in my song",
+    "我的歌声里",
+    "我的歌聲裡",
+    "我的歌聲里"
+   ]
+  },
+  {
+   "title": "YEH RAATEN YEH MOUSAM KARAOKE DILLI KA THUG [KISHORE KUMAR & ASHA BHOSLE] with female",
+   "channel": "Z. H. WITH VOCAL",
+   "duration": 42,
+   "artists": [
+    "asha bhosle",
+    "kishore kumar"
+   ],
+   "titles": [
+    "yeh raaten yeh mausam",
+    "yeh raaten yeh mousam"
+   ]
+  },
+  {
+   "title": "HEY SHIV SHANKAR HEY KARUNA KAR KARAOKE JAGJIT SINGH",
+   "channel": "z.h.karaoke ghazal sufi",
+   "duration": 101,
+   "artists": [
+    "jagjit singh"
+   ],
+   "titles": [
+    "hey shiv shankar"
+   ]
+  },
+  {
+   "title": "Seene Main Jalan Aankhon Mein Toofan Sa Kyun Hai - Full Karaoke With Scrolling Lyrics Eng & हिंदी",
+   "channel": "ANIL CHAUHAN KARAOKE",
+   "duration": 293,
+   "artists": [
+    "asha bhosle",
+    "khayyam",
+    "shahryar"
+   ],
+   "titles": [
+    "seene mein jalan",
+    "seene main jalan"
+   ]
+  },
+  {
+   "title": "譚詠麟 - 《半夢半醒之間》MV",
+   "channel": "譚詠麟 Alan Tam",
+   "duration": 231,
+   "artists": [
+    "alan tam",
+    "譚詠麟",
+    "谭咏麟"
+   ],
+   "titles": [
+    "半夢半醒之間",
+    "半梦半醒之间"
+   ]
+  },
+  {
+   "title": "譚詠麟   半夢半醒之間 無損音樂FLAC 歌詞LYRICS 純享",
+   "channel": "MusicDelta",
+   "duration": 231,
+   "artists": [
+    "alan tam",
+    "譚詠麟",
+    "谭咏麟"
+   ],
+   "titles": [
+    "半夢半醒之間",
+    "半梦半醒之间"
+   ]
+  },
+  {
+   "title": "【谁是大歌神】01 谭咏麟演唱半梦半醒之间",
+   "channel": "华策影视青春剧场 HUACE GLOBAL FUN",
+   "duration": 239,
+   "artists": [
+    "alan tam",
+    "譚詠麟",
+    "谭咏麟"
+   ],
+   "titles": [
+    "半夢半醒之間",
+    "半梦半醒之间"
+   ]
+  },
+  {
+   "title": "月亮惹的禍〈華語〉張宇〈卡拉伴奏版〉",
+   "channel": "KaraOK4Ever",
+   "duration": 259,
+   "artists": [
+    "phil chang",
+    "张宇",
+    "張宇"
+   ],
+   "titles": [
+    "troubled by the moon",
+    "yue liang re de huo",
+    "月亮惹的祸",
+    "月亮惹的禍"
+   ]
+  },
+  {
+   "title": "Yue Liang Re De Huo ( 月亮惹的祸 ) - Karaoke Male",
+   "channel": "Alam Zhuang",
+   "duration": 258,
+   "artists": [
+    "phil chang",
+    "张宇",
+    "張宇"
+   ],
+   "titles": [
+    "troubled by the moon",
+    "yue liang re de huo",
+    "月亮惹的祸",
+    "月亮惹的禍"
+   ]
+  },
+  {
+   "title": "(伴奏版)張宇-月亮惹的禍(DIY卡拉OK字幕)",
+   "channel": "Davidpinpun Huang",
+   "duration": 263,
+   "artists": [
+    "phil chang",
+    "张宇",
+    "張宇"
+   ],
+   "titles": [
+    "troubled by the moon",
+    "yue liang re de huo",
+    "月亮惹的祸",
+    "月亮惹的禍"
+   ]
+  },
+  {
+   "title": "張宇 Phil Chang -  月亮惹的禍 Troubled By The Moon (官方完整版MV)",
+   "channel": "Timeless Music",
+   "duration": 259,
+   "artists": [
+    "phil chang",
+    "张宇",
+    "張宇"
+   ],
+   "titles": [
+    "troubled by the moon",
+    "yue liang re de huo",
+    "月亮惹的祸",
+    "月亮惹的禍"
+   ]
+  },
+  {
+   "title": "【纯享】#张宇 演绎《月亮惹的祸》沙哑声线裹着满腔深情，把情殇故事化作直击人心的旋律 | 我是歌手2 | I AM A SINGER 2 | Mango TV",
+   "channel": "芒果TV音乐 MangoTV Music",
+   "duration": 258,
+   "artists": [
+    "phil chang",
+    "张宇",
+    "張宇"
+   ],
+   "titles": [
+    "troubled by the moon",
+    "yue liang re de huo",
+    "月亮惹的祸",
+    "月亮惹的禍"
+   ]
+  },
+  {
+   "title": "張宇 - 月亮惹的禍『我承認都是誓言惹的禍』【動態歌詞Lyrics】",
+   "channel": "HX Music",
+   "duration": 263,
+   "artists": [
+    "phil chang",
+    "张宇",
+    "張宇"
+   ],
+   "titles": [
+    "troubled by the moon",
+    "yue liang re de huo",
+    "月亮惹的祸",
+    "月亮惹的禍"
+   ]
+  },
+  {
+   "title": "荷塘月色 卡拉OKARAOKE 纯伴奏 凤凰传奇",
+   "channel": "中文卡拉OK",
+   "duration": 260,
+   "artists": [
+    "phoenix legend",
+    "凤凰传奇",
+    "鳳凰傳奇"
+   ],
+   "titles": [
+    "he tang yue se",
+    "moonlight over the lotus pond",
+    "荷塘月色"
+   ]
+  },
+  {
+   "title": "鳳凰傳奇-荷塘月色(KTV)",
+   "channel": "陳建元（北極的天空）",
+   "duration": 244,
+   "artists": [
+    "phoenix legend",
+    "凤凰传奇",
+    "鳳凰傳奇"
+   ],
+   "titles": [
+    "he tang yue se",
+    "moonlight over the lotus pond",
+    "荷塘月色"
+   ]
+  },
+  {
+   "title": "荷塘月色 (Hétáng Yuèsè) - 凤凰传奇🎤 Karaoke (No Vocal) + Pinyin + Lyrics",
+   "channel": "wijaya karaoke",
+   "duration": 247,
+   "artists": [
+    "phoenix legend",
+    "凤凰传奇",
+    "鳳凰傳奇"
+   ],
+   "titles": [
+    "he tang yue se",
+    "moonlight over the lotus pond",
+    "荷塘月色"
+   ]
+  },
+  {
+   "title": "凤凰传奇 Phoenix Legend - 荷塘月色 Moonlight Over The Lotus Pond",
+   "channel": "chinesefolks",
+   "duration": 245,
+   "artists": [
+    "phoenix legend",
+    "凤凰传奇",
+    "鳳凰傳奇"
+   ],
+   "titles": [
+    "he tang yue se",
+    "moonlight over the lotus pond",
+    "荷塘月色"
+   ]
+  },
+  {
+   "title": "荷塘月色 - 凤凰传奇【动态歌词 Lyric】 高音质「等你宛在水中央 等你宛在水中央...」",
+   "channel": "MusicRadio",
+   "duration": 251,
+   "artists": [
+    "phoenix legend",
+    "凤凰传奇",
+    "鳳凰傳奇"
+   ],
+   "titles": [
+    "he tang yue se",
+    "moonlight over the lotus pond",
+    "荷塘月色"
+   ]
+  },
+  {
+   "title": "荷塘月色",
+   "channel": "凤凰传奇 - Topic",
+   "duration": 246,
+   "artists": [
+    "phoenix legend",
+    "凤凰传奇",
+    "鳳凰傳奇"
+   ],
+   "titles": [
+    "he tang yue se",
+    "moonlight over the lotus pond",
+    "荷塘月色"
+   ]
+  },
+  {
+   "title": "朴樹 - 平凡之路 KTV  (伴奏)",
+   "channel": null,
+   "duration": 306,
+   "artists": [
+    "pu shu",
+    "朴树",
+    "朴樹"
+   ],
+   "titles": [
+    "ping fan zhi lu",
+    "the ordinary road",
+    "平凡之路"
+   ]
+  },
+  {
+   "title": "平凡之路 Ping fan zhi lu - karaoke",
+   "channel": null,
+   "duration": 301,
+   "artists": [
+    "pu shu",
+    "朴树",
+    "朴樹"
+   ],
+   "titles": [
+    "ping fan zhi lu",
+    "the ordinary road",
+    "平凡之路"
+   ]
+  },
+  {
+   "title": "朴树 《平凡之路》 Pinyin Karaoke Version Instrumental Music 拼音卡拉OK伴奏 KTV with Pinyin Lyrics 4k",
+   "channel": null,
+   "duration": 302,
+   "artists": [
+    "pu shu",
+    "朴树",
+    "朴樹"
+   ],
+   "titles": [
+    "ping fan zhi lu",
+    "the ordinary road",
+    "平凡之路"
+   ]
+  },
+  {
+   "title": "朴树《平凡之路》Official MV",
+   "channel": "Zihao Chen",
+   "duration": 306,
+   "artists": [
+    "pu shu",
+    "朴树",
+    "朴樹"
+   ],
+   "titles": [
+    "ping fan zhi lu",
+    "the ordinary road",
+    "平凡之路"
+   ]
+  },
+  {
+   "title": "朴樹 - 平凡之路 [歌詞字幕][電影《後會無期》主題曲][完整高清音質] The Continent Theme Song - The Ordinary Road (Pu Shu)",
+   "channel": "BELLA PING MUSIC CHANNEL",
+   "duration": 303,
+   "artists": [
+    "pu shu",
+    "朴树",
+    "朴樹"
+   ],
+   "titles": [
+    "ping fan zhi lu",
+    "the ordinary road",
+    "平凡之路"
+   ]
+  },
+  {
+   "title": "平凡之路",
+   "channel": "朴树 - Topic",
+   "duration": 301,
+   "artists": [
+    "pu shu",
+    "朴树",
+    "朴樹"
+   ],
+   "titles": [
+    "ping fan zhi lu",
+    "the ordinary road",
+    "平凡之路"
+   ]
+  },
+  {
+   "title": "Footsteps - Steve Lawrence - Karaoke",
+   "channel": null,
+   "duration": 146,
+   "artists": [
+    "steve lawrence"
+   ],
+   "titles": [
+    "footsteps"
+   ]
+  },
+  {
+   "title": "Pop Evil - Footsteps (Karaoke)",
+   "channel": null,
+   "duration": 247,
+   "artists": [
+    "pop evil"
+   ],
+   "titles": [
+    "footsteps"
+   ]
+  },
+  {
+   "title": "Daniel O'Donnell - Footsteps KARAOKE",
+   "channel": null,
+   "duration": 198,
+   "artists": [
+    "daniel o'donnell"
+   ],
+   "titles": [
+    "footsteps"
+   ]
+  },
+  {
+   "title": "腳步 Footsteps 盛曉玫 Amy Sand 泥土音樂專輯 3：脚步",
+   "channel": "泥土音樂Clay Music",
+   "duration": 276,
+   "artists": [
+    "amy sand",
+    "盛晓玫",
+    "盛曉玫"
+   ],
+   "titles": [
+    "footsteps",
+    "脚步",
+    "腳步"
+   ]
+  },
+  {
+   "title": "腳步 (Footsteps) / 泥娃娃 (Clay Music for kids)",
+   "channel": "泥土音樂Clay Music",
+   "duration": 268,
+   "artists": [
+    "amy sand",
+    "泥土音樂",
+    "泥娃娃",
+    "盛曉玫"
+   ],
+   "titles": [
+    "footsteps",
+    "脚步",
+    "腳步"
+   ]
+  },
+  {
+   "title": "脚步 Footsteps 盛曉玫 Amy Sand 泥土音樂專輯 3：脚步",
+   "channel": "泥土音樂Clay Music",
+   "duration": 262,
+   "artists": [
+    "amy sand",
+    "盛晓玫",
+    "盛曉玫"
+   ],
+   "titles": [
+    "footsteps",
+    "脚步",
+    "腳步"
+   ]
+  },
+  {
+   "title": "伴唱：大約在冬季(齊秦)",
+   "channel": "小新",
+   "duration": 236,
+   "artists": [
+    "chyi chin",
+    "齊秦",
+    "齐秦"
+   ],
+   "titles": [
+    "da yue zai dong ji",
+    "大約在冬季",
+    "大约在冬季"
+   ]
+  },
+  {
+   "title": "Da Yue Zai Dong Ji ( 大約在冬季 ) - Karaoke Male",
+   "channel": "Alam Zhuang",
+   "duration": 253,
+   "artists": [
+    "chyi chin",
+    "齊秦",
+    "齐秦"
+   ],
+   "titles": [
+    "da yue zai dong ji",
+    "大約在冬季",
+    "大约在冬季"
+   ]
+  },
+  {
+   "title": "大約在冬季-齊秦- 伴奏 KARAOKE",
+   "channel": "Using Karaoke",
+   "duration": 228,
+   "artists": [
+    "chyi chin",
+    "齊秦",
+    "齐秦"
+   ],
+   "titles": [
+    "da yue zai dong ji",
+    "大約在冬季",
+    "大约在冬季"
+   ]
+  },
+  {
+   "title": "齊秦 - 大約在冬季 (MV)",
+   "channel": "齊秦經典 Classic Chyi Chin",
+   "duration": 231,
+   "artists": [
+    "chyi chin",
+    "齊秦",
+    "齐秦"
+   ],
+   "titles": [
+    "da yue zai dong ji",
+    "大約在冬季",
+    "大约在冬季"
+   ]
+  },
+  {
+   "title": "大约在冬季 齐秦 (歌词版)",
+   "channel": "GM Lyric",
+   "duration": 232,
+   "artists": [
+    "chyi chin",
+    "齊秦",
+    "齐秦"
+   ],
+   "titles": [
+    "da yue zai dong ji",
+    "大約在冬季",
+    "大约在冬季"
+   ]
+  },
+  {
+   "title": "齐秦献唱歌曲《大约在冬季》 ，一开口整个冬天都有了故事 | 第艺流《神采正飞扬》",
+   "channel": "第艺流",
+   "duration": 170,
+   "artists": [
+    "chyi chin",
+    "齊秦",
+    "齐秦"
+   ],
+   "titles": [
+    "da yue zai dong ji",
+    "大約在冬季",
+    "大约在冬季"
+   ]
+  },
+  {
+   "title": "處處吻 楊千嬅 (karaoke 伴奏)",
+   "channel": "kaina koto",
+   "duration": 198,
+   "artists": [
+    "miriam yeung",
+    "杨千嬅",
+    "楊千嬅"
+   ],
+   "titles": [
+    "kissing everywhere",
+    "处处吻",
+    "處處吻"
+   ]
+  },
+  {
+   "title": "楊千嬅 處處吻 Karaoke 原版伴奏 清晰無損音樂 Miriam Yeung",
+   "channel": "Hung Kong Karaoke",
+   "duration": 198,
+   "artists": [
+    "miriam yeung",
+    "杨千嬅",
+    "楊千嬅"
+   ],
+   "titles": [
+    "kissing everywhere",
+    "处处吻",
+    "處處吻"
+   ]
+  },
+  {
+   "title": "[Karaoke] Hôn Mọi Nơi - Dương Thiên Hoa (Tiếng Quảng Đông)",
+   "channel": "Kara TF Channel",
+   "duration": 211,
+   "artists": [
+    "miriam yeung",
+    "杨千嬅",
+    "楊千嬅"
+   ],
+   "titles": [
+    "kissing everywhere",
+    "处处吻",
+    "處處吻"
+   ]
+  },
+  {
+   "title": "楊千嬅 Miriam Yeung -《處處吻》Official MV",
+   "channel": "Timeless Music Hong Kong天碟",
+   "duration": 198,
+   "artists": [
+    "miriam yeung",
+    "杨千嬅",
+    "楊千嬅"
+   ],
+   "titles": [
+    "kissing everywhere",
+    "处处吻",
+    "處處吻"
+   ]
+  },
+  {
+   "title": "楊千嬅-處處吻『一吻便救一个人 给你拯救的体温』【動態歌詞Lyrics】",
+   "channel": "Music Channel HM",
+   "duration": 200,
+   "artists": [
+    "miriam yeung",
+    "杨千嬅",
+    "楊千嬅"
+   ],
+   "titles": [
+    "kissing everywhere",
+    "处处吻",
+    "處處吻"
+   ]
+  },
+  {
+   "title": "Kissing Everywhere",
+   "channel": "Miriam Yeung 楊千嬅 : MY LIVE TV",
+   "duration": 200,
+   "artists": [
+    "miriam yeung",
+    "杨千嬅",
+    "楊千嬅"
+   ],
+   "titles": [
+    "kissing everywhere",
+    "处处吻",
+    "處處吻"
+   ]
+  },
+  {
+   "title": "Kissing everywhere",
+   "channel": "Miriam Yeung 楊千嬅 : MY LIVE TV",
+   "duration": 202,
+   "artists": [
+    "miriam yeung",
+    "杨千嬅",
+    "楊千嬅"
+   ],
+   "titles": [
+    "kissing everywhere",
+    "处处吻",
+    "處處吻"
+   ]
+  },
+  {
+   "title": "東方之珠 karaoke",
+   "channel": "Joe Chan",
+   "duration": 242,
+   "artists": [
+    "lo ta-yu",
+    "lo tayou",
+    "罗大佑",
+    "羅大佑"
+   ],
+   "titles": [
+    "dong fang zhi zhu",
+    "东方之珠",
+    "東方之珠"
+   ]
+  },
+  {
+   "title": "【KTV】导唱字幕《东方之珠》 【Karaoke】卡拉OK音乐伴奏",
+   "channel": "卡拉OK音乐伴奏",
+   "duration": 327,
+   "artists": [
+    "lo ta-yu",
+    "lo tayou",
+    "罗大佑",
+    "羅大佑"
+   ],
+   "titles": [
+    "dong fang zhi zhu",
+    "东方之珠",
+    "東方之珠"
+   ]
+  },
+  {
+   "title": "“東方之珠”国语及粤语版卡拉ok / “东方之珠”国语粤语版纯音乐 / 罗大佑",
+   "channel": "Linda Luk",
+   "duration": 259,
+   "artists": [
+    "lo ta-yu",
+    "lo tayou",
+    "罗大佑",
+    "羅大佑"
+   ],
+   "titles": [
+    "dong fang zhi zhu",
+    "东方之珠",
+    "東方之珠"
+   ]
+  },
+  {
+   "title": "羅大佑 - 東方之珠",
+   "channel": "jaytew1970",
+   "duration": 265,
+   "artists": [
+    "lo ta-yu",
+    "lo tayou",
+    "罗大佑",
+    "羅大佑"
+   ],
+   "titles": [
+    "dong fang zhi zhu",
+    "东方之珠",
+    "東方之珠"
+   ]
+  },
+  {
+   "title": "羅大佑Lo TaYou《東方之珠》春龍交響夜2024 Official Live Video",
+   "channel": "大右音樂",
+   "duration": 279,
+   "artists": [
+    "lo ta-yu",
+    "lo tayou",
+    "罗大佑",
+    "羅大佑"
+   ],
+   "titles": [
+    "dong fang zhi zhu",
+    "东方之珠",
+    "東方之珠"
+   ]
+  },
+  {
+   "title": "東方之珠",
+   "channel": "Release - Topic",
+   "duration": 259,
+   "artists": [
+    "lo ta-yu",
+    "lo tayou",
+    "周華健",
+    "李宗盛",
+    "罗大佑",
+    "羅大佑",
+    "陳淑樺"
+   ],
+   "titles": [
+    "dong fang zhi zhu",
+    "东方之珠",
+    "東方之珠"
+   ]
+  },
+  {
+   "title": "周杰伦 Jay Chou 《烟花易冷》 Pinyin Karaoke Version Instrumental Music 拼音卡拉OK伴奏 KTV with Pinyin Lyrics 4k",
+   "channel": "Jwee Karaoke Music - 卡拉OK背景音乐",
+   "duration": 267,
+   "artists": [
+    "jay chou",
+    "周杰伦",
+    "周杰倫"
+   ],
+   "titles": [
+    "fade away",
+    "烟花易冷",
+    "煙花易冷"
+   ]
+  },
+  {
+   "title": "周杰伦   烟花易冷 KTV版伴奏",
+   "channel": "testing",
+   "duration": 262,
+   "artists": [
+    "jay chou",
+    "周杰伦",
+    "周杰倫"
+   ],
+   "titles": [
+    "fade away",
+    "烟花易冷",
+    "煙花易冷"
+   ]
+  },
+  {
+   "title": "周杰倫 Jay Chou【煙花易冷 Fade Away】Official MV",
+   "channel": "周杰倫 Jay Chou",
+   "duration": 267,
+   "artists": [
+    "jay chou",
+    "周杰伦",
+    "周杰倫"
+   ],
+   "titles": [
+    "fade away",
+    "烟花易冷",
+    "煙花易冷"
+   ]
+  },
+  {
+   "title": "烟花易冷 周杰伦 (歌词版)",
+   "channel": "GM Lyric",
+   "duration": 264,
+   "artists": [
+    "jay chou",
+    "周杰伦",
+    "周杰倫"
+   ],
+   "titles": [
+    "fade away",
+    "烟花易冷",
+    "煙花易冷"
+   ]
+  },
+  {
+   "title": "我是歌手 林志炫 煙花易冷 (無雜音版) 高清HDTV 周杰伦 男歌手",
+   "channel": "Raymond Chick",
+   "duration": 313,
+   "artists": [
+    "jay chou",
+    "terry lin",
+    "周杰伦",
+    "周杰倫",
+    "林志炫"
+   ],
+   "titles": [
+    "fade away",
+    "烟花易冷",
+    "煙花易冷"
+   ]
+  }
+ ]
+}

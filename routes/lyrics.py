@@ -10,6 +10,7 @@ from models import (
 )
 from services.chinese_lyrics_service import ChineseLyricsService
 from services.lyrics_service import LyricsService
+from services.lyrics_types import InferredSong
 
 logger = logging.getLogger(__name__)
 
@@ -57,16 +58,21 @@ async def resolve_lyrics(request: LyricsResolveRequest):
             artist=request.artist,
             youtube_title=request.youtube_title,
             infer=request.infer,
+            channel=request.channel,
         )
     except Exception as exc:
         logger.exception("Lyrics resolve failed title=%r artist=%r", request.title, request.artist)
         raise HTTPException(status_code=500, detail="Lyrics resolution failed") from exc
 
     if payload is None:
-        inferred = await lyrics_service.infer_song_metadata(
-            title=request.youtube_title or request.title,
-            artist=request.artist,
-        )
+        if request.infer is False:
+            inferred = InferredSong(title=request.title.strip(), artist=request.artist, source="input")
+        else:
+            inferred = await lyrics_service.infer_song_metadata(
+                title=request.youtube_title or request.title,
+                artist=request.artist,
+                channel=request.channel,
+            )
         return LyricsResolveResponse(
             status="not_found",
             title=inferred.title,

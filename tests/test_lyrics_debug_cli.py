@@ -121,3 +121,31 @@ async def test_menu_accepts_sample_and_manual_choices():
     assert "Provider: lrclib (synced)" in output
     assert calls[0] == ("infer", "Sample One", None)
     assert calls[2] == ("infer", "Manual Title", None)
+
+
+@pytest.mark.asyncio
+async def test_debug_title_forwards_channel_and_prints_parser_confidence():
+    from services import lyrics_service as ls_module
+
+    calls = []
+
+    class FakeService:
+        async def infer_song_metadata(self, title: str, artist: str | None = None, **kwargs):
+            calls.append(("infer", kwargs))
+            return ls_module.InferredSong(title="荷塘月色", artist="凤凰传奇", source="regex")
+
+        async def resolve_lyrics(self, title: str, artist: str | None = None, youtube_title: str | None = None, **kwargs):
+            calls.append(("resolve", kwargs))
+            return None
+
+    lines: list[str] = []
+    await cli._debug_title(FakeService(), "荷塘月色", channel="凤凰传奇 - Topic", printer=lines.append)
+    joined = "\n".join(lines)
+    assert calls == [("infer", {"channel": "凤凰传奇 - Topic"}), ("resolve", {"channel": "凤凰传奇 - Topic"})]
+    assert "Channel: 凤凰传奇 - Topic" in joined
+    assert "Parser confidence: high" in joined
+
+
+def test_debug_cli_parser_accepts_channel():
+    args = cli.build_parser().parse_args(["--channel", "Chan"])
+    assert args.channel == "Chan"

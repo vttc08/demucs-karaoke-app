@@ -59,17 +59,20 @@ async def search_youtube(
 async def infer_metadata(
     title: str = Query(..., description="Song title or filename"),
     artist: Optional[str] = Query(None, description="Artist name (optional)"),
+    channel: Optional[str] = Query(None, description="YouTube channel, used as evidence only (optional)"),
 ):
     """
-    Infer/normalize song metadata using LastFM and regex patterns.
-    
+    Infer/normalize song metadata with the local title parser (Last.fm only for
+    low-confidence parses when a key is configured).
+
     Query parameters:
     - title: Song title or filename to parse (required)
-    - artist: Artist name hint (optional)
+    - artist: Artist name hint (optional, trusted)
+    - channel: YouTube channel (optional, evidence only)
     """
     try:
         logger.info("Metadata inference requested title=%r artist=%r", title, artist)
-        inferred = await lyrics_service.infer_song_metadata(title=title, artist=artist)
+        inferred = await lyrics_service.infer_song_metadata(title=title, artist=artist, channel=channel)
         return MetadataInference(
             title=inferred.title,
             artist=inferred.artist,

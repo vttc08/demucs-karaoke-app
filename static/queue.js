@@ -1060,7 +1060,7 @@ async function openQueueConfigModal(resultElement, triggerButton) {
     modalProcessLyricsLinesEnabled = modalProcessLyricsLinesAutoEnabled;
     modalConfigInitializing = true;
     lyricsManager.reset();
-    lyricsManager.setMetadata(modalSelection.title || '', modalSelection.channel || '', modalSelection.title || '');
+    lyricsManager.setMetadata(modalSelection.title || '', '', modalSelection.title || '', modalSelection.channel || '');
     lyricsManager.setEnabled(defaults.lyricsEnabled);
     if (queueConfigLyricsLanguageInput) {
         queueConfigLyricsLanguageInput.value = '';
@@ -1492,7 +1492,7 @@ if (queueConfigLyricsToggle) {
         if (queueConfigLyricsToggle.disabled || !lyricsManager) return;
         const newEnabled = !lyricsManager.state.lyricsEnabled;
         if (newEnabled && modalSelection) {
-            lyricsManager.setMetadata(modalSelection.title || '', modalSelection.channel || '', modalSelection.title || '');
+            lyricsManager.setMetadata(modalSelection.title || '', '', modalSelection.title || '', modalSelection.channel || '');
         }
         lyricsManager.setEnabled(newEnabled);
         modalAlignLyricsEnabled = Boolean(newEnabled);
