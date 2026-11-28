@@ -21,6 +21,8 @@ except ImportError:  # pragma: no cover - optional dependency
 
 from config import settings
 from services import lyrics_types as ls_module
+from services.lrclib_client import LrclibClient, lrclib_client
+from services.rate_limit import ProviderError, describe_http_error
 from services.ttml_parser import (
     TTMLParseError,
     has_word_level_timing,
@@ -56,6 +58,9 @@ _NETEASE_TIMESTAMP_RE = re.compile(r"\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]")
 _NETEASE_CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
 _NETEASE_MAX_QUERIES = 6
 _NETEASE_EARLY_STOP_SCORE = 120.0
+# Exact title + exact artist: further LRCLIB queries cannot do better.
+_LRCLIB_EARLY_STOP_SCORE = 140
+_LRCLIB_LYRICS_TOKEN_WAIT_SECONDS = 2.0
 _ISRC_RE = re.compile(r"^[A-Z]{2}[A-Z0-9]{3}\d{7}$", re.IGNORECASE)
 
 
@@ -73,47 +78,48 @@ class LRCLibLyricsProvider:
 
     name = "lrclib"
 
-    def __init__(self, base_url: Optional[str] = None):
+    def __init__(self, base_url: Optional[str] = None, client: Optional[LrclibClient] = None):
         self.base_url = (base_url or settings.lrclib_api_url).rstrip("/")
+        self.client = client or lrclib_client
 
     async def fetch(self, inferred_song: ls_module.InferredSong, **kwargs: Any) -> Optional[ls_module.LyricsPayload]:
         queries = self._build_queries(inferred_song)
         best_entry: dict | None = None
         best_score: float | None = None
 
-        try:
-            async with ls_module.httpx.AsyncClient(
-                **ls_module.build_httpx_client_kwargs(timeout=10.0)
-            ) as client:
-                for query in queries:
-                    response = await client.get(
-                        f"{self.base_url}/api/search",
-                        params={"q": query},
-                    )
-                    response.raise_for_status()
-                    rows = response.json()
-                    if not isinstance(rows, list):
-                        continue
-
-                    for row in rows:
-                        if not isinstance(row, dict):
-                            continue
-                        score = self._score_entry(row, inferred_song)
-                        if best_score is None or score > best_score:
-                            best_score = score
-                            best_entry = row
-        except ls_module.httpx.HTTPError as exc:
-            logger.warning(
-                "LRCLib request failed title=%r artist=%r error=%s",
-                inferred_song.title,
-                inferred_song.artist,
-                exc,
-            )
-            return None
+        for query in queries:
+            try:
+                rows = await self.client.search(
+                    query, base_url=self.base_url, wait_seconds=_LRCLIB_LYRICS_TOKEN_WAIT_SECONDS
+                )
+            except ProviderError as exc:
+                # Cooldown, rate limit or HTTP failure: keep what earlier queries found.
+                logger.warning(
+                    "LRCLib search failed title=%r artist=%r kind=%s status=%s",
+                    inferred_song.title,
+                    inferred_song.artist,
+                    exc.kind,
+                    exc.status,
+                )
+                break
+            for row in rows:
+                if not self._title_related(row, inferred_song):
+                    continue
+                score = self._score_entry(row, inferred_song)
+                if best_score is None or score > best_score:
+                    best_score = score
+                    best_entry = row
+            if best_score is not None and best_score >= _LRCLIB_EARLY_STOP_SCORE:
+                break
 
         if not best_entry:
             return None
 
+        details = {
+            "lrclib_id": best_entry.get("id"),
+            "matched_title": str(best_entry.get("trackName") or best_entry.get("name") or ""),
+            "matched_artist": str(best_entry.get("artistName") or ""),
+        }
         synced = best_entry.get("syncedLyrics")
         if isinstance(synced, str) and synced.strip():
             return ls_module.LyricsPayload(
@@ -122,6 +128,7 @@ class LRCLibLyricsProvider:
                 provider=self.name,
                 inferred_song=inferred_song,
                 provider_score=best_score,
+                provider_details=details,
             )
 
         plain = best_entry.get("plainLyrics")
@@ -132,6 +139,7 @@ class LRCLibLyricsProvider:
                 provider=self.name,
                 inferred_song=inferred_song,
                 provider_score=best_score,
+                provider_details=details,
             )
 
         return None
@@ -140,9 +148,25 @@ class LRCLibLyricsProvider:
     def _build_queries(inferred_song: ls_module.InferredSong) -> list[str]:
         queries = [inferred_song.title]
         if inferred_song.artist:
-            queries.insert(0, f"{inferred_song.title} {inferred_song.artist}")
-            queries.append(f"{inferred_song.artist} - {inferred_song.title}")
+            # "artist title" first: it is the metadata resolver's query, so it is often cached.
+            queries.insert(0, f"{inferred_song.artist} {inferred_song.title}")
+            queries.append(f"{inferred_song.title} {inferred_song.artist}")
         return [query for query in queries if query.strip()]
+
+    @staticmethod
+    def _title_related(entry: dict, inferred_song: ls_module.InferredSong) -> bool:
+        """Reject entries whose title shares nothing with the requested title.
+
+        Without this the best of an unrelated result set was returned (e.g. a
+        different song by an artist that matched the query keywords).
+        """
+        from services.title_parser import fold_key
+
+        wanted = fold_key(inferred_song.title)
+        got = fold_key(str(entry.get("trackName") or entry.get("name") or ""))
+        if not wanted or not got:
+            return False
+        return wanted in got or got in wanted
 
     @staticmethod
     def _score_entry(entry: dict, inferred_song: ls_module.InferredSong) -> int:
@@ -211,7 +235,7 @@ class MusixmatchLyricsProvider:
                 "Musixmatch request failed title=%r artist=%r error=%s",
                 inferred_song.title,
                 inferred_song.artist,
-                exc,
+                describe_http_error(exc),
             )
             return None
         except ValueError as exc:
@@ -932,8 +956,9 @@ class NeteaseLyricsProvider:
         artist_variants = NeteaseLyricsProvider._artist_variants(inferred_song.artist or "")
         queries = [inferred_song.title]
         if inferred_song.artist:
-            queries.insert(0, f"{inferred_song.title} {inferred_song.artist}")
-            queries.append(f"{inferred_song.artist} - {inferred_song.title}")
+            # "artist title" first: it is the metadata resolver's query, so it is often cached.
+            queries.insert(0, f"{inferred_song.artist} {inferred_song.title}")
+            queries.append(f"{inferred_song.title} {inferred_song.artist}")
         for title in title_variants:
             queries.append(title)
             for artist in artist_variants:

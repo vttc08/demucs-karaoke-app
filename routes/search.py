@@ -60,19 +60,23 @@ async def infer_metadata(
     title: str = Query(..., description="Song title or filename"),
     artist: Optional[str] = Query(None, description="Artist name (optional)"),
     channel: Optional[str] = Query(None, description="YouTube channel, used as evidence only (optional)"),
+    duration: Optional[int] = Query(None, ge=0, le=86400, description="Video duration in seconds, evidence only (optional)"),
 ):
     """
-    Infer/normalize song metadata with the local title parser (Last.fm only for
-    low-confidence parses when a key is configured).
+    Infer/normalize song metadata. The local title parser runs first; parses that
+    are not high confidence are checked against online metadata providers.
 
     Query parameters:
     - title: Song title or filename to parse (required)
     - artist: Artist name hint (optional, trusted)
     - channel: YouTube channel (optional, evidence only)
+    - duration: video length in seconds (optional, evidence only)
     """
     try:
         logger.info("Metadata inference requested title=%r artist=%r", title, artist)
-        inferred = await lyrics_service.infer_song_metadata(title=title, artist=artist, channel=channel)
+        inferred = await lyrics_service.infer_song_metadata(
+            title=title, artist=artist, channel=channel, duration=duration
+        )
         return MetadataInference(
             title=inferred.title,
             artist=inferred.artist,

@@ -79,3 +79,6 @@ Thumbs.db
 .artifacts/
 static/docs/
 docs-site/site/
+
+# Lyrics e2e benchmark cache (scripts/lyrics_e2e_benchmark.py)
+.cache/lyrics-benchmark/

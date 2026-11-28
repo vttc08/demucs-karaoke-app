@@ -68,7 +68,7 @@ Fixing these would raise both the local-only result and every cascade, since the
 
 ## Reproducing
 
-The harness scripts were run from the session scratchpad and are not committed:
+The first-round harness scripts were run from the session scratchpad and are not committed (the end-to-end benchmark `scripts/lyrics_e2e_benchmark.py` is):
 - `harness.py <dir> <provider…>` caches raw candidates.
 - `score.py <dir>` prints the tables.
 - `cascade.py <dir>` evaluates the cascades.
@@ -92,3 +92,86 @@ The local parser was rebuilt to segment, classify, then orient artist/title from
 Remaining errors with no context are mostly `Title - Artist` karaoke uploads with no textual clue about which side is the artist (`Enchanted - Taylor Swift (Karaoke)`). They come back as `medium` confidence. Ambiguous CJK titles separated only by a space (`朴树 平凡之路`) and bare titles come back as `low` confidence with no artist, rather than a guess. These two groups are what an online fallback should target.
 
 pikaraoke's `regex_tidy` (both the `c406a10` copy in `lyrics/` and upstream `db4237`) only cleans to `"X - Y"`. It leaves the artist/title order to Last.fm, which uses a hardcoded shared key that faces the same Pro requirement. pikaraoke has no license file, so its ideas were reimplemented rather than its code copied.
+
+## Online fallback (`services/metadata_resolver.py`)
+
+### Provider re-test with parser queries
+
+Each provider was queried with what the new parser produces: `"<artist> <title>"`, or just the title. The gate was the same as above. Results are on the 132 titles, provider alone:
+
+| Provider | Old cleaner query: correct / wrong | Parser query: correct / wrong |
+|---|---|---|
+| LRCLIB | 93 / 3 | 116 / 3 |
+| Deezer | 91 / 1 | 102 / 1 |
+| YouTube Music | 106 / 1 | 113 / 4 |
+
+Going online only for `low` confidence left 13–14 wrong results with no context. The ambiguous `Title - Artist` karaoke uploads parse as `medium`, so they never got checked. The resolver therefore checks both `medium` and `low`.
+
+### Policy: race, gated, high-confidence short-circuit
+
+Three strategies were compared:
+- **Sequential** adds up every slow or failing provider's latency.
+- **Wait for all** always pays the slowest provider's time.
+- **The race** (chosen) queries every available provider at once. It takes the first strong match and cancels the rest. Weak matches wait for the rest within the 3 s budget.
+
+Providers that are rate limited or cooling down are skipped, never waited on.
+
+Accuracy is the same for all three on the recorded responses; only latency and call count differ. This is the offline replay, `tests/services/metadata_resolver.py`. The gate was tightened after the false positives seen in the re-test:
+- reject an artist equal to the candidate's own title (the ytmusic "Beautiful Creatures" credit);
+- reject `Artist - Title` inside a title field (LRCLIB "Taylor Swift - Enchanted");
+- reject a title equal to the channel or a library artist (LRCLIB "In The End" / "Linkin Park");
+- a weak match needs a duration within ±10 s, and a romanised upload cannot vouch for a CJK-credited result.
+
+| Providers (recorded responses, race) | Title only: correct / wrong / title only | Title + channel + library | Calls (title only / full) |
+|---|---|---|---|
+| Local parser only | 95 / 12 / 25 | 112 / 4 / 16 | 0 / 0 |
+| Deezer + LRCLIB (default) | **123 / 3 / 6** | **123 / 3 / 6** | 236 / 94 |
+| Deezer + LRCLIB + YouTube Music (opt-in) | 127 / 2 / 3 | 127 / 2 / 3 | 354 / 141 |
+
+The remaining errors:
+- a 3-part live title the parser misreads (`The Eagles - Hell Freezes Over 1994 - Hotel California`);
+- a Vietnamese cover title;
+- Deezer's 刘芳 cover of 月亮惹的祸, which is a weak match with a matching duration.
+
+YouTube Music adds 4 correct results now that its false positives are gated out. It stays opt-in because `ytmusicapi` is an unofficial scraper and an extra dependency.
+
+### Rate limits
+
+| Provider | Published limit | Client limit |
+|---|---|---|
+| LRCLIB | ~45/min generic, ~90/min with an identifying `User-Agent`, higher with a registered app key. 429 includes `Retry-After`, which must be honoured | 1 req/s, burst 4, shared by metadata and lyrics lookups, 10-min query cache |
+| Deezer | 50 requests / 5 s; quota errors come as HTTP 200 with `error.code = 4` | 8 req/s; quota error → 5 s cooldown |
+| Last.fm | ~5 req/s guidance | 4 req/s; error 10/26 → 1 h cooldown |
+| YouTube Music | unpublished | 2 req/s |
+
+### Proxy
+
+The lyrics and metadata requests use `YTDLP_PROXY_URL`. Before this change, a SOCKS proxy made every lyrics request fail with `ImportError`, because httpx needs `socksio`; that error isn't an `httpx.HTTPError`, so the providers didn't catch it. `httpx[socks]` is now a dependency.
+
+httpx accepts `http`, `https`, `socks5` and `socks5h`. `socks4`/`socks4a`, which only yt-dlp supports, fall back to a direct connection with a one-time warning. This was checked against a local listener: HTTP proxies receive `CONNECT host:443`, and SOCKS5 proxies receive the SOCKS5 greeting.
+
+### End-to-end: correct lyrics (`scripts/lyrics_e2e_benchmark.py`, 2026-11-28)
+
+Each title went through inference and then the real lyrics providers (Musixmatch, NetEase, LRCLIB) on the same 132 uploads, with channel and library artists as evidence. `legacy` is the inferrer from before the rebuild, called the way the queue modal called it: the channel was sent as the artist, and real Last.fm was used for every title.
+
+| Strategy | Correct lyrics | Wrong lyrics | None | Total p50 / p95 ms | Metadata calls |
+|---|---|---|---|---|---|
+| local parser only | 115 | 11 | 6 | 488 / 3859 | 0 |
+| legacy (old parser + Last.fm) | 112 | 9 | 11 | 657 / 5462 | 132 |
+| **race (default)** | **124** | **3** | 5 | 505 / 3862 | 141 |
+
+Total time is inference plus lyrics lookup. An earlier run that also included `wait_all`, `sequential` and `race_swap` (before the two fixes below) gave:
+- all three online strategies the same 124 correct lyrics;
+- `wait_all` and `sequential` slower at p50, because `wait_all` waits for the slowest provider and `sequential` adds up each provider's time;
+- `race_swap` (retrying the lyrics lookup with artist and title swapped) gained nothing and added one wrong result.
+
+So the race stays the default and swap-retry was not adopted.
+
+That run also surfaced two bugs, both fixed:
+- a hyphenated name split into artist and title passed the gate (LRCLIB entry `Marshmello & Anne` / `Marie`);
+- the LRCLIB lyrics provider returned the best of an unrelated result set, i.e. another song by an artist that matched the query keywords. It now requires the entry title to fold-match the requested title.
+
+Remaining race misses:
+- parser errors: the 3-part live title, and `腳步 / 泥娃娃`;
+- covers chosen by NetEase on title-only lookups: 东方之珠, and the Vietnamese title;
+- lyrics not available for the Hindi and Clay Music uploads.

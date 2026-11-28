@@ -945,6 +945,18 @@ function updateModalToggleAppearance(toggleButton, enabled, accentClass = 'bg-pr
     }
 }
 
+/** Convert yt-dlp duration strings ("4:05", "1:02:03") or numbers to whole seconds. */
+function parseDurationSeconds(value) {
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+        return Math.round(value);
+    }
+    if (typeof value !== 'string' || !/^\d+(:\d{1,2}){0,2}$/.test(value.trim())) {
+        return null;
+    }
+    const seconds = value.trim().split(':').reduce((total, part) => total * 60 + Number(part), 0);
+    return seconds > 0 ? seconds : null;
+}
+
 function buildQueueSelection(resultElement, triggerButton) {
     return {
         source: resultElement.dataset.resultSource || 'youtube',
@@ -952,6 +964,7 @@ function buildQueueSelection(resultElement, triggerButton) {
         mediaItemId: resultElement.dataset.mediaItemId || null,
         title: resultElement.dataset.title || '',
         channel: resultElement.dataset.channel || '',
+        durationSeconds: Number.parseInt(resultElement.dataset.durationSeconds || '', 10) || null,
         thumbnail: resultElement.dataset.thumbnail || appUrl('/static/karaoke-icon.png'),
         triggerButton,
     };
@@ -1060,7 +1073,7 @@ async function openQueueConfigModal(resultElement, triggerButton) {
     modalProcessLyricsLinesEnabled = modalProcessLyricsLinesAutoEnabled;
     modalConfigInitializing = true;
     lyricsManager.reset();
-    lyricsManager.setMetadata(modalSelection.title || '', '', modalSelection.title || '', modalSelection.channel || '');
+    lyricsManager.setMetadata(modalSelection.title || '', '', modalSelection.title || '', modalSelection.channel || '', modalSelection.durationSeconds || null);
     lyricsManager.setEnabled(defaults.lyricsEnabled);
     if (queueConfigLyricsLanguageInput) {
         queueConfigLyricsLanguageInput.value = '';
@@ -1169,6 +1182,7 @@ function displaySearchResults(results) {
         const mediaItemId = result.media_item_id ?? '';
         const title = escapeHtml(result.title || '');
         const channel = escapeHtml(result.channel || '');
+        const durationSeconds = parseDurationSeconds(result.duration);
         const thumbnail = escapeHtml(appUrl(result.thumbnail || '/static/karaoke-icon.png'));
 
         if (isDownloaded) {
@@ -1180,6 +1194,7 @@ function displaySearchResults(results) {
                     data-media-item-id="${mediaItemId}"
                     data-title="${title}"
                     data-channel="${channel}"
+                    data-duration-seconds="${durationSeconds ?? ''}"
                     data-thumbnail="${thumbnail}"
                 >
                     <div class="flex items-center gap-3">
@@ -1216,6 +1231,7 @@ function displaySearchResults(results) {
                 data-media-item-id="${mediaItemId}"
                 data-title="${title}"
                 data-channel="${channel}"
+                data-duration-seconds="${durationSeconds ?? ''}"
                 data-thumbnail="${thumbnail}"
             >
                 <div class="flex items-center gap-4">
@@ -1492,7 +1508,7 @@ if (queueConfigLyricsToggle) {
         if (queueConfigLyricsToggle.disabled || !lyricsManager) return;
         const newEnabled = !lyricsManager.state.lyricsEnabled;
         if (newEnabled && modalSelection) {
-            lyricsManager.setMetadata(modalSelection.title || '', '', modalSelection.title || '', modalSelection.channel || '');
+            lyricsManager.setMetadata(modalSelection.title || '', '', modalSelection.title || '', modalSelection.channel || '', modalSelection.durationSeconds || null);
         }
         lyricsManager.setEnabled(newEnabled);
         modalAlignLyricsEnabled = Boolean(newEnabled);

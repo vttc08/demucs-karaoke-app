@@ -20,3 +20,7 @@ from tests.services.cdg_transcode import *  # noqa: F401,F403
 from tests.services.title_parser import *  # noqa: F401,F403
 from tests.services.known_artists import *  # noqa: F401,F403
 from tests.services.lyrics_inference import *  # noqa: F401,F403
+from tests.services.rate_limit import *  # noqa: F401,F403
+from tests.services.metadata_gate import *  # noqa: F401,F403
+from tests.services.metadata_resolver import *  # noqa: F401,F403
+from tests.services.metadata_providers import *  # noqa: F401,F403

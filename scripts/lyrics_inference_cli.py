@@ -28,19 +28,30 @@ async def _infer_batch(
     titles: Iterable[str],
     artist_hint: str | None = None,
     channel: str | None = None,
+    duration: int | None = None,
 ) -> list[dict[str, str | None]]:
     rows: list[dict[str, str | None]] = []
-    extra = {"channel": channel} if channel else {}
+    extra: dict[str, object] = {}
+    if channel:
+        extra["channel"] = channel
+    if duration:
+        extra["duration"] = duration
+    detailed = getattr(getattr(service, "metadata_inferrer", None), "infer_detailed", None)
     for original in titles:
-        inferred = await service.infer_song_metadata(title=original, artist=artist_hint, **extra)
-        rows.append(
-            {
-                "original": original,
-                "inferred_title": inferred.title,
-                "inferred_artist": inferred.artist,
-                "source": inferred.source,
-            }
-        )
+        trace = None
+        if detailed is not None:
+            inferred, _parsed, trace = await detailed(original, artist=artist_hint, **extra)
+        else:
+            inferred = await service.infer_song_metadata(title=original, artist=artist_hint, **extra)
+        row: dict[str, str | None] = {
+            "original": original,
+            "inferred_title": inferred.title,
+            "inferred_artist": inferred.artist,
+            "source": inferred.source,
+        }
+        if trace is not None:
+            row["online"] = trace.summary()
+        rows.append(row)
     return rows
 
 
@@ -83,6 +94,8 @@ def _print_compact(rows: list[dict[str, str | None]]) -> None:
         if row.get("confidence"):
             print(f"Confidence: {row['confidence']}")
             print(f"Reasons: {row.get('reasons') or '-'}")
+        if row.get("online"):
+            print(f"Online: {row['online']}")
         print(f"Source: {row['source'] or 'unknown'}\n")
 
 
@@ -99,7 +112,15 @@ async def _run_interactive(service: LyricsService) -> None:
         _print_compact(rows)
 
 
+def _apply_online_flag(offline: bool) -> None:
+    if offline:
+        from config import settings
+
+        settings.metadata_inference_online = False
+
+
 async def _main_async(args: argparse.Namespace) -> int:
+    _apply_online_flag(getattr(args, "offline", False))
     service = LyricsService()
     user_titles = [title.strip() for title in args.title if title.strip()]
     sample_titles = _load_sample_titles() if args.samples else []
@@ -113,7 +134,9 @@ async def _main_async(args: argparse.Namespace) -> int:
         merged.append(title)
 
     if merged:
-        rows = await _infer_batch(service, merged, artist_hint=args.artist, channel=args.channel)
+        rows = await _infer_batch(
+            service, merged, artist_hint=args.artist, channel=args.channel, duration=getattr(args, "duration", None)
+        )
         _explain_rows(rows, channel=args.channel, artist_hint=args.artist)
         if args.json:
             print(json.dumps(rows, ensure_ascii=False, indent=2))
@@ -153,6 +176,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--channel",
         default=None,
         help="Optional YouTube channel (evidence only) applied to non-interactive inputs.",
+    )
+    parser.add_argument(
+        "--duration",
+        type=int,
+        default=None,
+        help="Optional video duration in seconds (evidence only) applied to non-interactive inputs.",
+    )
+    parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="Skip online metadata providers (local parser only).",
     )
     parser.add_argument(
         "--interactive",
