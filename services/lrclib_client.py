@@ -44,6 +44,8 @@ class LrclibClient:
         self.health = ProviderHealth("lrclib", clock=clock)
         self._cache_ttl = cache_ttl_seconds
         self._cache: OrderedDict[tuple[str, str], tuple[float, list[dict]]] = OrderedDict()
+        self._lock_loop: Optional[asyncio.AbstractEventLoop] = None
+        self._lock_obj: Optional[asyncio.Lock] = None
 
     def reset(self) -> None:
         """Clear cache, cooldown and tokens (tests and benchmarks)."""
@@ -62,6 +64,8 @@ class LrclibClient:
             return "cooldown"
         if self.bucket.seconds_until_token() > 0:
             return "rate_limit"
+        if self._lock_obj is not None and self._lock_obj.locked():
+            return "busy"
         return None
 
     def cached(self, query: str, base_url: Optional[str] = None) -> Optional[list[dict]]:
@@ -93,25 +97,54 @@ class LrclibClient:
             return rows
         if not self.health.available():
             raise ProviderUnavailable("cooldown", retry_after=self.health.cooldown_remaining())
-        await self._acquire(wait_seconds)
 
-        base = self._base(base_url)
-        async with ls_module.httpx.AsyncClient(
-            **ls_module.build_httpx_client_kwargs(timeout=timeout or default_timeout())
-        ) as client:
-            try:
-                payload = await request_json(
-                    client, f"{base}/api/search", params={"q": query}, headers=self.headers()
-                )
-            except ProviderError as error:
-                self.health.record_error(error)
-                raise
-        self.health.record_success()
-        if not isinstance(payload, list):
-            raise ProviderError(BAD_RESPONSE)
-        rows = [row for row in payload if isinstance(row, dict)]
-        self._store((base, query), rows)
-        return rows
+        # LRCLIB asks for sequential requests: one search in flight per process.
+        lock = self._lock()
+        if lock.locked() and wait_seconds <= 0:
+            raise ProviderUnavailable("busy")
+        try:
+            await asyncio.wait_for(lock.acquire(), timeout=max(wait_seconds, 0.0) or None)
+        except asyncio.TimeoutError:
+            raise ProviderUnavailable("busy") from None
+        try:
+            # Re-check after waiting: another caller may have cached this query
+            # or hit a 429 (whose Retry-After must be honoured) meanwhile.
+            rows = self.cached(query, base_url)
+            if rows is not None:
+                return rows
+            if not self.health.available():
+                raise ProviderUnavailable("cooldown", retry_after=self.health.cooldown_remaining())
+            await self._acquire(wait_seconds)
+            if not self.health.available():
+                raise ProviderUnavailable("cooldown", retry_after=self.health.cooldown_remaining())
+
+            base = self._base(base_url)
+            async with ls_module.httpx.AsyncClient(
+                **ls_module.build_httpx_client_kwargs(timeout=timeout or default_timeout())
+            ) as client:
+                try:
+                    payload = await request_json(
+                        client, f"{base}/api/search", params={"q": query}, headers=self.headers()
+                    )
+                except ProviderError as error:
+                    self.health.record_error(error)
+                    raise
+            self.health.record_success()
+            if not isinstance(payload, list):
+                raise ProviderError(BAD_RESPONSE)
+            rows = [row for row in payload if isinstance(row, dict)]
+            self._store((base, query), rows)
+            return rows
+        finally:
+            lock.release()
+
+    def _lock(self) -> asyncio.Lock:
+        # asyncio.Lock binds to one event loop; keep one per running loop.
+        loop = asyncio.get_running_loop()
+        if self._lock_loop is not loop:
+            self._lock_loop = loop
+            self._lock_obj = asyncio.Lock()
+        return self._lock_obj
 
     async def _acquire(self, wait_seconds: float) -> None:
         if self.bucket.try_acquire():

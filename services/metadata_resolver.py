@@ -29,6 +29,7 @@ RACE = "race"
 WAIT_ALL = "wait_all"
 SEQUENTIAL = "sequential"
 STRATEGIES = (RACE, WAIT_ALL, SEQUENTIAL)
+_CANCEL_GRACE_SECONDS = 0.05
 
 
 @dataclass
@@ -153,7 +154,12 @@ class MetadataResolver:
             logger.exception("Metadata provider crashed provider=%s", provider.name)
             trace.errors[provider.name] = "crash"
             return None
-        result = gate(candidates)
+        try:
+            result = gate(candidates)
+        except Exception:
+            logger.exception("Metadata gate failed provider=%s", provider.name)
+            trace.errors[provider.name] = "gate"
+            return None
         trace.results[provider.name] = result.level if result else f"none/{len(candidates)}"
         return result
 
@@ -189,7 +195,8 @@ class MetadataResolver:
                 else:
                     trace.errors.setdefault(tasks[task].name, "budget")
             if pending:
-                await asyncio.gather(*pending, return_exceptions=True)
+                # Give cancelled requests a moment to close; never extend the budget further.
+                await asyncio.wait(pending, timeout=_CANCEL_GRACE_SECONDS)
         return self._pick(accepted)
 
     async def _sequential(self, providers, query, gate, trace, started) -> Optional[GateResult]:

@@ -103,7 +103,9 @@ class LRCLibLyricsProvider:
                 )
                 break
             for row in rows:
-                if not self._title_related(row, inferred_song):
+                if not self._has_lyrics(row) or not self._title_related(row, inferred_song):
+                    continue
+                if not self._artist_compatible(row, inferred_song):
                     continue
                 score = self._score_entry(row, inferred_song)
                 if best_score is None or score > best_score:
@@ -152,6 +154,32 @@ class LRCLibLyricsProvider:
             queries.insert(0, f"{inferred_song.artist} {inferred_song.title}")
             queries.append(f"{inferred_song.title} {inferred_song.artist}")
         return [query for query in queries if query.strip()]
+
+    @staticmethod
+    def _has_lyrics(entry: dict) -> bool:
+        return any(
+            isinstance(entry.get(key), str) and entry[key].strip() for key in ("syncedLyrics", "plainLyrics")
+        )
+
+    @staticmethod
+    def _artist_compatible(entry: dict, inferred_song: ls_module.InferredSong) -> bool:
+        """With a requested artist, reject entries credited to a different artist.
+
+        Names in different scripts (周杰倫 vs Jay Chou) cannot be compared, so
+        they are allowed; same-script names must share a folded artist part.
+        """
+        from services.title_parser import fold_key
+
+        wanted = inferred_song.artist or ""
+        got = str(entry.get("artistName") or "")
+        if not wanted.strip() or not got.strip():
+            return True
+        if bool(_NETEASE_CJK_RE.search(wanted)) != bool(_NETEASE_CJK_RE.search(got)):
+            return True
+        split = re.compile(r"\s*(?:,|&|/|、|\band\b|\bx\b|\bfeat\.?|\bft\.?)\s*", re.IGNORECASE)
+        wanted_parts = {fold_key(part) for part in split.split(wanted)} - {""}
+        got_key = fold_key(got)
+        return any(part in got_key or got_key in part for part in wanted_parts)
 
     @staticmethod
     def _title_related(entry: dict, inferred_song: ls_module.InferredSong) -> bool:

@@ -187,3 +187,30 @@ def test_corpus_race_with_optional_ytmusic():
     counts = _corpus_outcomes(["deezer", "lrclib", "ytmusic"], "title")
     assert counts["correct"] >= 125, counts
     assert counts["wrong"] <= 3, counts
+
+
+def test_gate_failure_is_contained(monkeypatch):
+    import services.metadata_resolver as resolver_module
+
+    def broken_gate(*_args, **_kwargs):
+        raise RuntimeError("gate bug")
+
+    monkeypatch.setattr(resolver_module, "best_match", broken_gate)
+    match, trace = _resolve([_Provider("deezer", candidates=STRONG_HIT)])
+    assert match is None and trace.errors == {"deezer": "gate"}
+
+
+def test_slow_cancellation_cleanup_does_not_extend_budget():
+    class SlowCleanup(_Provider):
+        async def search(self, query):
+            try:
+                await asyncio.sleep(5)
+            except asyncio.CancelledError:
+                await asyncio.sleep(0.5)  # e.g. a slow connection close
+                raise
+            return []
+
+    # elapsed_ms is measured inside the resolver (asyncio.run's own shutdown waits are excluded).
+    match, trace = _resolve([_Provider("deezer", candidates=STRONG_HIT), SlowCleanup("lrclib", priority=30)])
+    assert match.candidate.provider == "deezer"
+    assert trace.elapsed_ms < 300

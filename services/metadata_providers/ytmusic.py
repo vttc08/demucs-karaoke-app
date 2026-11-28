@@ -1,6 +1,8 @@
 """YouTube Music search via the unofficial ``ytmusicapi`` package (optional extra).
 
 Off by default: it scrapes an internal API, so it can break without notice.
+It runs in a worker thread: when the race cancels it, the thread finishes its
+in-flight request in the background (the result is discarded).
 Enable with ``METADATA_PROVIDER_YTMUSIC_ENABLED=true`` after
 ``uv sync --extra ytmusic``.
 """
@@ -16,6 +18,22 @@ from services.metadata_providers.base import MetadataCandidate, MetadataProvider
 from services.rate_limit import SERVER, ProviderError
 
 logger = logging.getLogger(__name__)
+
+
+def _requests_proxies() -> Optional[dict[str, str]]:
+    """``YTDLP_PROXY_URL`` in ``requests`` form (ytmusicapi uses requests).
+
+    HTTP(S) proxies work as-is; SOCKS needs PySocks, which is not installed,
+    so SOCKS/other proxies are not applied (logged once).
+    """
+    proxy = settings.ytdlp_proxy_url.strip()
+    if not proxy:
+        return None
+    scheme = proxy.split("://", 1)[0].lower()
+    if scheme in ("http", "https"):
+        return {"http": proxy, "https": proxy}
+    logger.warning("YTMusic provider cannot use proxy scheme=%s; requests go direct", scheme)
+    return None
 
 
 class YTMusicMetadataProvider(MetadataProvider):
@@ -39,7 +57,8 @@ class YTMusicMetadataProvider(MetadataProvider):
             else:
                 from ytmusicapi import YTMusic
 
-                self._client = YTMusic()
+                proxies = _requests_proxies()
+                self._client = YTMusic(proxies=proxies) if proxies else YTMusic()
         return self._client
 
     def _search_sync(self, query: str) -> list[dict]:

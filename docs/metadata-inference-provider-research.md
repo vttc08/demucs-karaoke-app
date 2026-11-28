@@ -175,3 +175,30 @@ Remaining race misses:
 - parser errors: the 3-part live title, and `腳步 / 泥娃娃`;
 - covers chosen by NetEase on title-only lookups: 东方之珠, and the Vietnamese title;
 - lyrics not available for the Hindi and Clay Music uploads.
+
+### Real library songs, and review fixes
+
+**Sample.** 20 random library songs (10 English, 10 Chinese) were searched on YouTube the way the app does, giving 93 uploads. The judge accepts the filename's two parts in either order.
+
+| Strategy | Correct lyrics | Wrong | None | Total p50 / p95 ms |
+|---|---|---|---|---|
+| legacy with real Last.fm (before the cut-off) | 74 | 8 | 11 | 970 / 6180 |
+| race with Last.fm joining the race | 83 | 6 | 4 | 825 / 4222 |
+| local parser only, no key | 65 | 20 | 8 | 526 / 5393 |
+| legacy with no key (what users get after 2026-12-01 without this change) | 46 | 18 | 29 | 3871 / 6121 |
+| **race with no key (Deezer + LRCLIB)** | **77** | 9 | 7 | 605 / 4728 |
+
+At least five of race's "wrong" rows are alias artefacts, not wrong lyrics: Musixmatch credits 蔡依林 as `JOLIN`, 刘德华 as `Andy Lau` and 朴树 as `Shu Pu`. The rest are:
+- NetEase covers chosen on title-only lookups;
+- weak title-only Deezer matches;
+- parser misreads of compilation or concert titles.
+
+**Independent review (Codex).** It found the following, all fixed with regression tests:
+- **The gate matched substrings of folded text.** `Wonder` by Oasis passed for `Wonderwall`. Latin titles and artists now match on word boundaries; CJK keeps substring matching.
+- **Version suffixes were cleaned too late.** `Hotel California - 2013 Remaster` was rejected as a mis-tagged entry because the ` - ` check ran before the suffix was removed.
+- **LRCLIB lyrics returned another artist's song with the same title** (`Adele / Hello` got Lionel Richie). Entries credited to a different same-script artist are now rejected. Names in different scripts, such as 周杰倫 and Jay Chou, are still allowed.
+- **LRCLIB rows without lyrics could stop the search early.** They are now skipped before scoring.
+- **A waiting LRCLIB search could be sent during another caller's `Retry-After`.** Searches are now serialised, one in flight, as LRCLIB asks. Cache and cooldown are re-checked after waiting, and `Retry-After` is honoured in full up to 24 h; the cap was 1 h.
+- **The resolver had two gaps.** A gate exception could escape the race, and cleanup after cancellation could overrun the budget. Gate failures are now contained per provider, and cleanup is bounded to 50 ms.
+- **The YouTube Music provider ignored the proxy.** It now uses an HTTP(S) `YTDLP_PROXY_URL`. A cancelled ytmusic call still finishes its request in a worker thread; its result is discarded.
+- **The debug CLI logged at INFO**, which let httpx print request URLs containing `api_key` / `usertoken`. httpx logging is now kept at WARNING there, as it already was in the app.

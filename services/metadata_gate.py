@@ -62,17 +62,41 @@ def _min_key_length(key: str) -> int:
     return 1 if _CJK_RE.search(key) else 3
 
 
-def _title_variants(title: str) -> set[str]:
-    base = re.sub(r"\([^)]*\)|\[[^\]]*\]|（[^）]*）", " ", title)
-    variants = {fold_key(base), fold_key(clean_candidate_title(title))}
-    variants.discard("")
-    return {variant for variant in variants if len(variant) >= _min_key_length(variant)}
+_CJK_RUN_RE = re.compile(r"([㐀-䶿一-鿿豈-﫿぀-ヿ가-힯]+)")
 
 
-def _artist_keys(artist: str) -> list[str]:
+def _spaced_key(text: str) -> str:
+    """Folded words separated by single spaces; CJK runs become their own words."""
+    value = _CJK_RUN_RE.sub(r" \1 ", text or "")
+    words = [fold_key(word) for word in re.split(r"[\s\W_]+", value)]
+    return " ".join(word for word in words if word)
+
+
+def _contains(evidence: str, text: str) -> bool:
+    """Whether ``text`` occurs in ``evidence``: on word boundaries for Latin text
+    ("Wonder" is not in "Wonderwall"), as a folded substring for CJK text."""
+    key = fold_key(text)
+    if not key:
+        return False
+    if _CJK_RE.search(key):
+        return key in fold_key(evidence)
+    return f" {_spaced_key(text)} " in f" {_spaced_key(evidence)} "
+
+
+def _title_variants(title: str) -> list[str]:
+    base = re.sub(r"\([^)]*\)|\[[^\]]*\]|（[^）]*）", " ", title).strip()
+    variants: list[str] = []
+    for value in (base, clean_candidate_title(title)):
+        key = fold_key(value)
+        if key and len(key) >= _min_key_length(key) and value not in variants:
+            variants.append(value)
+    return variants
+
+
+def _artist_parts(artist: str) -> list[str]:
     # Two characters is enough for names such as "U2" or "MØ".
-    keys = [fold_key(part) for part in _ARTIST_SPLIT_RE.split(artist or "")]
-    return [key for key in keys if key and len(key) >= min(2, _min_key_length(key))]
+    parts = [part.strip() for part in _ARTIST_SPLIT_RE.split(artist or "")]
+    return [part for part in parts if len(fold_key(part)) >= min(2, _min_key_length(fold_key(part)))]
 
 
 def _channel_key(channel: Optional[str]) -> str:
@@ -99,11 +123,10 @@ def evaluate(
     for match in _VARIANT_RE.finditer(combined):
         if not re.search(rf"(?i)\b{re.escape(match.group(1))}\b", raw_title):
             return None
-    if re.search(r"\s[-–—]\s", title):
+    clean_title = clean_candidate_title(title)
+    if re.search(r"\s[-–—]\s", clean_title):
         # "Artist - Title" inside a title field is a mis-tagged (user-submitted) entry.
         return None
-
-    clean_title = clean_candidate_title(title)
     for part in _ARTIST_SPLIT_RE.split(artist):
         part = part.strip()
         if part and re.search(rf"(?i){re.escape(part)}-{re.escape(clean_title)}\b", raw_title):
@@ -111,20 +134,22 @@ def evaluate(
             return None
 
     channel_name = _TOPIC_SUFFIX_RE.sub("", channel or "")
-    evidence = fold_key(f"{raw_title} {channel_name}")
+    evidence = f"{raw_title} {channel_name}"
     variants = _title_variants(title)
-    if not variants or not any(variant in evidence for variant in variants):
+    if not variants or not any(_contains(evidence, variant) for variant in variants):
         return None
+    variant_keys = {fold_key(variant) for variant in variants}
 
-    artists = _artist_keys(artist)
-    if not artists:
+    artist_parts = _artist_parts(artist)
+    if not artist_parts:
         return None
+    artists = [fold_key(part) for part in artist_parts]
     parsed_title_key = fold_key(parsed.title or "")
     parsed_artist_key = fold_key(parsed.artist or "")
-    if any(key in variants for key in artists):
+    if any(key in variant_keys for key in artists):
         # The candidate's own title credited as its artist.
         return None
-    is_full_swap = bool(parsed_artist_key) and parsed_artist_key in variants
+    is_full_swap = bool(parsed_artist_key) and parsed_artist_key in variant_keys
     if not is_full_swap and any(key == parsed_title_key for key in artists):
         # The upload's song title credited as an artist of some other track
         # (e.g. "Beautiful Creatures"); a full artist/title swap is a reorientation.
@@ -132,11 +157,11 @@ def evaluate(
     channel_key = _channel_key(channel)
     known_keys = {fold_key(name) for name in known_artists}
     known_keys.discard("")
-    if any((channel_key and variant == channel_key) or variant in known_keys for variant in variants):
+    if any((channel_key and key == channel_key) or key in known_keys for key in variant_keys):
         # Title equals the uploader or a library artist: a swapped (mis-tagged) entry.
         return None
 
-    artist_ok = any(key in evidence for key in artists) or (
+    artist_ok = any(_contains(evidence, part) for part in artist_parts) or (
         bool(parsed_artist_key) and parsed_artist_key in artists
     )
     duration_ok = bool(candidate.duration and duration) and abs(candidate.duration - duration) <= WEAK_DURATION_TOLERANCE_SECONDS
@@ -151,7 +176,7 @@ def evaluate(
     if (
         not parsed.artist
         and candidate.rank <= WEAK_MAX_RANK
-        and parsed_title_key in variants
+        and parsed_title_key in variant_keys
         and duration_ok
         # A romanised (pinyin) upload cannot vouch for a CJK-credited cover.
         and (not candidate_has_cjk or bool(_CJK_RE.search(raw_title)))

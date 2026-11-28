@@ -128,3 +128,20 @@ def test_rejects_hyphenated_name_split_into_artist_and_title():
     raw = "Marshmello & Anne-Marie - FRIENDS (Lyric Video) *OFFICIAL FRIENDZONE ANTHEM*"
     assert _eval(raw, _cand("Marie", "Marshmello & Anne")) is None
     assert _eval(raw, _cand("FRIENDS", "Marshmello & Anne-Marie")).level == STRONG
+
+
+def test_latin_titles_match_on_word_boundaries():
+    # Codex review: "Wonder" by Oasis must not pass for "Wonderwall".
+    raw = "Oasis - Wonderwall (Official Video)"
+    assert _eval(raw, _cand("Wonder", "Oasis")) is None
+    assert _eval(raw, _cand("Wonderwall", "Oasis")).level == STRONG
+
+
+def test_version_suffix_with_dash_is_cleaned_before_mistag_check():
+    raw = "Hotel California - Eagles (Karaoke Version)"
+    assert _eval(raw, _cand("Hotel California - 2013 Remaster", "Eagles")).level == STRONG
+
+
+def test_latin_name_next_to_cjk_still_matches():
+    result = _eval("周杰倫Jay Chou【煙花易冷 Fade Away】", _cand("Fade Away", "Jay Chou"))
+    assert result.level == STRONG

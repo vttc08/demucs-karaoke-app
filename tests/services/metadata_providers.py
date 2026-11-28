@@ -219,3 +219,98 @@ def test_lrclib_lyrics_title_match_folds_traditional_and_simplified(monkeypatch)
     lyrics = lp_module.LRCLibLyricsProvider(client=LrclibClient())
     payload = asyncio.run(lyrics.fetch(InferredSong(title="腳步", artist=None, source="input")))
     assert payload.provider_details["matched_title"] == "脚步"
+
+
+def test_lrclib_lyrics_rejects_same_title_by_another_artist(monkeypatch):
+    # Codex review: "Adele / Hello" must not return Lionel Richie's "Hello".
+    _patch_http(monkeypatch, lambda request: httpx.Response(200, json=_lrclib_rows(("Hello", "Lionel Richie"))))
+    lyrics = lp_module.LRCLibLyricsProvider(client=LrclibClient())
+    assert asyncio.run(lyrics.fetch(InferredSong(title="Hello", artist="Adele", source="regex"))) is None
+
+
+def test_lrclib_lyrics_allows_artist_names_in_other_scripts(monkeypatch):
+    _patch_http(monkeypatch, lambda request: httpx.Response(200, json=_lrclib_rows(("烟花易冷", "周杰伦"))))
+    lyrics = lp_module.LRCLibLyricsProvider(client=LrclibClient())
+    assert asyncio.run(lyrics.fetch(InferredSong(title="烟花易冷", artist="Jay Chou", source="regex"))) is not None
+
+
+def test_lrclib_lyrics_skips_rows_without_lyrics_before_early_stop(monkeypatch):
+    empty = {"id": 9, "trackName": "Chandelier", "artistName": "Sia", "syncedLyrics": None, "plainLyrics": ""}
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.params["q"])
+        if len(calls) == 1:
+            return httpx.Response(200, json=[empty])
+        return httpx.Response(200, json=_lrclib_rows(("Chandelier", "Sia")))
+
+    _patch_http(monkeypatch, handler)
+    lyrics = lp_module.LRCLibLyricsProvider(client=LrclibClient(rate_per_second=100.0))
+    payload = asyncio.run(lyrics.fetch(InferredSong(title="Chandelier", artist="Sia", source="regex")))
+    assert payload is not None and payload.provider_details["lrclib_id"] == 1
+    assert len(calls) == 2
+
+
+def test_lrclib_client_rechecks_cooldown_after_waiting(monkeypatch):
+    statuses = iter([429])
+    recorder = _patch_http(
+        monkeypatch, lambda request: httpx.Response(next(statuses, 200), headers={"Retry-After": "60"}, json=[])
+    )
+    client = LrclibClient(rate_per_second=20.0, burst=1)
+
+    async def run():
+        first = asyncio.create_task(client.search("one", wait_seconds=1.0))
+        second = asyncio.create_task(client.search("two", wait_seconds=1.0))
+        return await asyncio.gather(first, second, return_exceptions=True)
+
+    first, second = asyncio.run(run())
+    assert isinstance(first, ProviderError) and first.kind == RATE_LIMITED
+    # The waiting search must not be sent during Retry-After.
+    assert isinstance(second, ProviderUnavailable)
+    assert len(recorder.requests) == 1
+
+
+def test_lrclib_metadata_skips_while_a_search_is_in_flight(monkeypatch):
+    recorder = _Recorder(lambda request: httpx.Response(200, json=[]))
+    real_client = httpx.AsyncClient
+
+    class SlowTransport(httpx.AsyncBaseTransport):
+        async def handle_async_request(self, request):
+            recorder.requests.append(request)
+            await asyncio.sleep(0.05)
+            return httpx.Response(200, json=[], request=request)
+
+    monkeypatch.setattr(
+        lyrics_types.httpx,
+        "AsyncClient",
+        lambda **kwargs: real_client(transport=SlowTransport(), **{k: v for k, v in kwargs.items() if k != "proxy"}),
+    )
+    client = LrclibClient(rate_per_second=100.0)
+
+    async def run():
+        lyrics_search = asyncio.create_task(client.search("lyrics", wait_seconds=2.0))
+        await asyncio.sleep(0.01)
+        with pytest.raises(ProviderUnavailable):
+            await client.search("metadata", wait_seconds=0.0)
+        await lyrics_search
+
+    asyncio.run(run())
+    assert [request.url.params["q"] for request in recorder.requests] == ["lyrics"]
+
+
+def test_retry_after_longer_than_an_hour_is_honoured():
+    from services.rate_limit import ProviderHealth
+
+    health = ProviderHealth("x", rng=lambda: 0.0)
+    assert health.record_error(ProviderError(RATE_LIMITED, status=429, retry_after=7200)) == 7200.0
+
+
+def test_ytmusic_proxy_mapping(monkeypatch):
+    from services.metadata_providers import ytmusic
+
+    monkeypatch.setattr(settings, "ytdlp_proxy_url", "http://proxy:3128")
+    assert ytmusic._requests_proxies() == {"http": "http://proxy:3128", "https": "http://proxy:3128"}
+    monkeypatch.setattr(settings, "ytdlp_proxy_url", "socks5://proxy:1080")
+    assert ytmusic._requests_proxies() is None
+    monkeypatch.setattr(settings, "ytdlp_proxy_url", "")
+    assert ytmusic._requests_proxies() is None

@@ -212,6 +212,9 @@ async def _main_async(channel: str | None = None) -> int:
 
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    # httpx logs full request URLs at INFO, including Last.fm api_key / Musixmatch usertoken.
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(logging.WARNING)
     args = build_parser().parse_args()
     if args.offline:
         from config import settings
