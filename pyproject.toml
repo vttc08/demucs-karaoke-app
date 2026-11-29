@@ -23,6 +23,7 @@ dependencies = [
     "pysubs2>=1.8.0",
     "srt>=3.5.3",
     "yt-dlp-ejs>=0.8.0",
+    "ytmusicapi>=1.8",
 ]
 
 [tool.setuptools]
@@ -40,9 +41,6 @@ dev = [
     "pytest-timeout>=2.1.0",
     "numpy>=1.26.0",
     "scipy>=1.11.0",
-]
-ytmusic = [
-    "ytmusicapi>=1.8",
 ]
 
 [build-system]

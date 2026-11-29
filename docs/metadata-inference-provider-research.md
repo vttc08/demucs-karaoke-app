@@ -133,7 +133,7 @@ The remaining errors:
 - a Vietnamese cover title;
 - Deezer's 刘芳 cover of 月亮惹的祸, which is a weak match with a matching duration.
 
-YouTube Music adds 4 correct results now that its false positives are gated out. It stays opt-in because `ytmusicapi` is an unofficial scraper and an extra dependency.
+YouTube Music adds 4 correct results now that its false positives are gated out. It stays opt-in because `ytmusicapi` is an unofficial scraper. The package itself is installed by default: it adds about 620 KB, and its only dependency, `requests`, was already required.
 
 ### Rate limits
 

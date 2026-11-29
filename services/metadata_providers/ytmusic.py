@@ -1,10 +1,9 @@
-"""YouTube Music search via the unofficial ``ytmusicapi`` package (optional extra).
+"""YouTube Music search via the unofficial ``ytmusicapi`` package.
 
 Off by default: it scrapes an internal API, so it can break without notice.
 It runs in a worker thread: when the race cancels it, the thread finishes its
 in-flight request in the background (the result is discarded).
-Enable with ``METADATA_PROVIDER_YTMUSIC_ENABLED=true`` after
-``uv sync --extra ytmusic``.
+Enable with ``METADATA_PROVIDER_YTMUSIC_ENABLED=true``.
 """
 from __future__ import annotations
 

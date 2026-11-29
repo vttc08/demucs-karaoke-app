@@ -509,6 +509,7 @@ dependencies = [
     { name = "uvicorn", extra = ["standard"] },
     { name = "yt-dlp" },
     { name = "yt-dlp-ejs" },
+    { name = "ytmusicapi" },
 ]
 
 [package.optional-dependencies]
@@ -525,9 +526,6 @@ vocal-sync = [
     { name = "numpy" },
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "scipy", version = "1.18.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-]
-ytmusic = [
-    { name = "ytmusicapi" },
 ]
 
 [package.dev-dependencies]
@@ -568,9 +566,9 @@ requires-dist = [
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.27.0" },
     { name = "yt-dlp" },
     { name = "yt-dlp-ejs", specifier = ">=0.8.0" },
-    { name = "ytmusicapi", marker = "extra == 'ytmusic'", specifier = ">=1.8" },
+    { name = "ytmusicapi", specifier = ">=1.8" },
 ]
-provides-extras = ["vocal-sync", "dev", "ytmusic"]
+provides-extras = ["vocal-sync", "dev"]
 
 [package.metadata.requires-dev]
 dev = [

@@ -404,7 +404,7 @@ Environment settings (env only, not in the Settings UI):
 | `METADATA_INFERENCE_BUDGET_SECONDS` | `3.0` | Hard cap on the online check; the local parse is used after it |
 | `METADATA_PROVIDER_DEEZER_ENABLED` | `true` | Deezer search (keyless, ~50 req / 5 s) |
 | `METADATA_PROVIDER_LRCLIB_ENABLED` | `true` | LRCLIB search (keyless, shares the lyrics client's cache and limits) |
-| `METADATA_PROVIDER_YTMUSIC_ENABLED` | `false` | Unofficial YouTube Music search; needs `uv sync --extra ytmusic` |
+| `METADATA_PROVIDER_YTMUSIC_ENABLED` | `false` | Unofficial YouTube Music search (`ytmusicapi`, installed by default) |
 
 Last.fm is optional. From 2026-12-01 Last.fm keys only work if the key owner has Last.fm Pro; a rejected key puts Last.fm in a one-hour cooldown and the keyless providers carry on.
 
@@ -515,7 +515,7 @@ Runtime proxy is supported through settings (`yt-dlp Proxy URL`) and applied to:
 Supported schemes: `http`, `https`, `socks4`, `socks4a`, `socks5`, `socks5h`. yt-dlp accepts all of them; the
 Python HTTP client (httpx, with `socksio` for SOCKS) supports `http`, `https`, `socks5` and `socks5h`. With a
 `socks4`/`socks4a` proxy, lyrics and metadata requests connect directly and a warning is logged once.
-The optional YouTube Music provider (`ytmusicapi`) does not use the proxy.
+The YouTube Music provider (`ytmusicapi`) uses an `http`/`https` proxy only; with a SOCKS proxy it connects directly.
 Leave proxy empty for direct connections.
 
 Manual yt-dlp debugging commands (replace `VIDEO_ID`):
