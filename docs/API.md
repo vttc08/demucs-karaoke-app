@@ -1089,6 +1089,22 @@ Requires an admin session.
 
 ---
 
+### Check for an application update
+
+`GET /api/settings/update` requires an admin session. Settings displays a release-notes
+banner above the form when `update_available` is true. [See the banner with a simulated release](images/settings-update-preview.png).
+
+```json
+{"current_version":"1.0.7","latest_version":"1.1.0","update_available":true,"release_url":"https://github.com/vttc08/demucs-karaoke-app/releases/tag/v1.1.0"}
+```
+
+Each server process checks GitHub's latest published release on demand. A successful
+comparison is cached for 24 hours. Failed checks (including no published release)
+return a null latest version and release URL and are retried on the first request
+after five minutes. Published Docker images use their build tag. Source checkouts
+use the nearest reachable version tag. Untagged builds without Git history can set
+`KARAOKE_VERSION` to their build version to enable checks.
+
 ### Get Runtime Settings
 ```
 GET /api/settings/

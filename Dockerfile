@@ -115,6 +115,8 @@ CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
 # Debian's large shared-library dependency tree while retaining ffmpeg and
 # ffprobe at the paths expected by the application.
 FROM runtime-base AS runtime-with-ffmpeg
+ARG KARAOKE_VERSION
+ENV KARAOKE_VERSION=${KARAOKE_VERSION}
 COPY --from=ffmpeg-static /out/ffmpeg /usr/local/bin/ffmpeg
 COPY --from=ffmpeg-static /out/ffprobe /usr/local/bin/ffprobe
 

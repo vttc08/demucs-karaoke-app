@@ -587,3 +587,16 @@ def test_update_runtime_settings_rejects_invalid_vocals_volume_default(client):
     )
     assert response.status_code == 400
     assert "stage_vocals_volume_default" in response.json()["detail"]
+
+
+def test_application_update_requires_admin(client):
+    with patch("routes.settings.update_service.check", return_value={
+        "current_version": "1.0", "latest_version": "1.1", "update_available": True,
+        "release_url": "https://github.com/vttc08/demucs-karaoke-app/releases/tag/v1.1",
+    }) as check:
+        assert client.get("/api/settings/update").status_code == 403
+        check.assert_not_called()
+        authenticate_admin_client(client)
+        response = client.get("/api/settings/update")
+        assert response.status_code == 200
+        assert response.json() == check.return_value

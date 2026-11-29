@@ -20,9 +20,16 @@ from models import (
 )
 from routes.auth import require_admin_user
 from services.runtime_settings_service import RuntimeSettingsService
+from services.update_service import UpdateService, UpdateStatus
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 runtime_settings_service = RuntimeSettingsService()
+update_service = UpdateService()
+
+
+@router.get("/update", response_model=UpdateStatus)
+def get_application_update(_admin=Depends(require_admin_user)):
+    return update_service.check()
 
 
 @router.get("/", response_model=RuntimeSettingsResponse)

@@ -43,6 +43,19 @@
             </div>
         </header>
 
+        <aside id="app-update-banner" hidden class="mb-5 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-primary" aria-hidden="true">system_update_alt</span>
+                    <div role="status">
+                        <p id="app-update-title" class="text-sm font-bold text-on-surface"></p>
+                        <p id="app-update-current" class="text-xs text-on-surface-variant"></p>
+                    </div>
+                </div>
+                <a class="text-sm font-bold text-primary underline" id="app-update-link">{{ t("settings.release_notes") }}</a>
+            </div>
+        </aside>
+
         <form id="settings-form" class="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
             <details class="settings-section glass-card min-w-0 rounded-xl border border-white/10 shadow-xl" data-settings-section="processing" open>
                 <summary class="settings-section-summary flex cursor-pointer list-none items-center justify-between gap-3 p-5 [&::-webkit-details-marker]:hidden">

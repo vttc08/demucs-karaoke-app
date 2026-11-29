@@ -881,6 +881,24 @@ if (demucsGcBtn) {
     demucsGcBtn.addEventListener("click", triggerDemucsGarbageCollection);
 }
 
+async function checkApplicationUpdate() {
+    try {
+        const response = await fetch(appUrl("/api/settings/update"), {cache: "no-store"});
+        if (!response.ok) return;
+        const update = await response.json();
+        if (!update.update_available) return;
+        document.getElementById("app-update-title").textContent =
+            t("settings.update_available", {version: update.latest_version});
+        document.getElementById("app-update-current").textContent =
+            t("settings.update_installed", {version: update.current_version});
+        document.getElementById("app-update-link").href = update.release_url;
+        document.getElementById("app-update-banner").hidden = false;
+    } catch {
+        // Settings remain usable while the update endpoint is offline.
+    }
+}
+
+checkApplicationUpdate();
 initializeSettingsSections();
 
 const persistedState = readPersistedEngineStatus();

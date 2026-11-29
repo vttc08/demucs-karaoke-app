@@ -153,6 +153,7 @@ jobs:
           target: vocal-sync
           platforms: ${{ env.PLATFORMS }}
           push: true
+          build-args: KARAOKE_VERSION=${{ steps.version.outputs.version }}
           tags: |
             ${{ env.IMAGE_NAME }}:${{ steps.version.outputs.version }}-vocal-sync
           labels: |
@@ -171,6 +172,7 @@ jobs:
           target: app
           platforms: ${{ env.PLATFORMS }}
           push: true
+          build-args: KARAOKE_VERSION=${{ steps.version.outputs.version }}
           tags: |
             ${{ env.IMAGE_NAME }}:${{ steps.version.outputs.version }}
             ${{ env.IMAGE_NAME }}:latest
