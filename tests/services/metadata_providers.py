@@ -164,6 +164,49 @@ def test_lrclib_client_honours_retry_after_for_every_caller(monkeypatch):
     assert len(recorder.requests) == 1
 
 
+def test_lrclib_client_sends_registered_app_headers_from_settings(monkeypatch):
+    recorder = _patch_http(monkeypatch, lambda request: httpx.Response(200, json=[]))
+    monkeypatch.setattr(settings, "lrclib_app_id", "app-123")
+    monkeypatch.setattr(settings, "lrclib_api_key", "lrclib_sk_secret")
+    client = LrclibClient()
+    assert client.tier() == "api_key"
+    asyncio.run(client.search("q"))
+    headers = recorder.requests[0].headers
+    assert headers["lrclib-app-id"] == "app-123"
+    assert headers["lrclib-api-key"] == "lrclib_sk_secret"
+    assert headers["user-agent"].startswith("DMKaraoke/")
+
+
+def test_lrclib_client_tiers_raise_limits_only_with_credentials():
+    anonymous = LrclibClient(app_id="", api_key="")
+    app_only = LrclibClient(app_id="app-123", api_key="")
+    keyed = LrclibClient(app_id="app-123", api_key="lrclib_sk_secret")
+    assert [c.tier() for c in (anonymous, app_only, keyed)] == ["anonymous", "app_id", "api_key"]
+    assert "Lrclib-App-Id" not in anonymous.headers() and "Lrclib-Api-Key" not in app_only.headers()
+    # Documented: ~90/min identified, ~180/min with an App ID, ~6,000/min app-wide with a key.
+    assert anonymous.bucket.rate * 60 < 90
+    assert anonymous.bucket.rate < app_only.bucket.rate and app_only.bucket.rate * 60 < 180
+    assert app_only.bucket.rate < keyed.bucket.rate and keyed.bucket.rate * 60 < 6000
+
+
+def test_lrclib_client_falls_back_to_anonymous_on_rejected_credentials(monkeypatch, caplog):
+    def handler(request):
+        if "lrclib-api-key" in request.headers:
+            return httpx.Response(401, json={"name": "InvalidApiKeyError", "statusCode": 401})
+        return httpx.Response(200, json=_lrclib_rows(("Chandelier", "Sia")))
+
+    recorder = _patch_http(monkeypatch, handler)
+    client = LrclibClient(app_id="app-123", api_key="lrclib_sk_secret")
+    with caplog.at_level(logging.WARNING):
+        rows = asyncio.run(client.search("Sia Chandelier"))
+    assert rows[0]["trackName"] == "Chandelier"
+    assert client.tier() == "anonymous" and client.health.available()
+    asyncio.run(client.search("Sia Elastic Heart"))
+    assert [("lrclib-api-key" in r.headers) for r in recorder.requests] == [True, False, False]
+    assert "lrclib_sk_secret" not in caplog.text and "app-123" not in caplog.text
+    assert "rejected" in caplog.text
+
+
 def test_lrclib_metadata_skips_when_no_token_but_lyrics_waits(monkeypatch):
     recorder = _patch_http(monkeypatch, lambda request: httpx.Response(200, json=[]))
     client = LrclibClient(rate_per_second=50.0, burst=1)

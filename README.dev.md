@@ -405,6 +405,8 @@ Environment settings (env only, not in the Settings UI):
 | `METADATA_PROVIDER_DEEZER_ENABLED` | `true` | Deezer search (keyless, ~50 req / 5 s) |
 | `METADATA_PROVIDER_LRCLIB_ENABLED` | `true` | LRCLIB search (keyless, shares the lyrics client's cache and limits) |
 | `METADATA_PROVIDER_YTMUSIC_ENABLED` | `false` | Unofficial YouTube Music search (`ytmusicapi`, installed by default) |
+| `LRCLIB_APP_ID` | empty | Optional LRCLIB registered app ID; raises LRCLIB limits for metadata and lyrics |
+| `LRCLIB_API_KEY` | empty | Optional LRCLIB server-side API key (secret, `.env` only); raises limits further. Rejected credentials fall back to anonymous access |
 
 Last.fm is optional. From 2026-12-01 Last.fm keys only work if the key owner has Last.fm Pro; a rejected key puts Last.fm in a one-hour cooldown and the keyless providers carry on.
 

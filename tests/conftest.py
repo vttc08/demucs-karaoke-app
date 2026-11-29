@@ -43,6 +43,10 @@ def offline_metadata_inference(monkeypatch):
     from services.metadata_providers import reset_metadata_provider_state
 
     monkeypatch.setattr(settings, "metadata_inference_online", False)
+    # A developer .env may hold real LRCLIB credentials or enable ytmusic; tests start from defaults.
+    monkeypatch.setattr(settings, "lrclib_app_id", "")
+    monkeypatch.setattr(settings, "lrclib_api_key", "")
+    monkeypatch.setattr(settings, "metadata_provider_ytmusic_enabled", False)
     reset_metadata_provider_state()
     yield
     reset_metadata_provider_state()

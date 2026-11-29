@@ -18,7 +18,15 @@ class LrclibMetadataProvider(MetadataProvider):
         super().__init__(rate_per_second=1.0, burst=1)
         self.client = client or lrclib_client
         self.health = self.client.health
-        self.bucket = self.client.bucket
+
+    @property
+    def bucket(self):
+        # The shared client's bucket follows its credential tier.
+        return self.client.bucket
+
+    @bucket.setter
+    def bucket(self, _value) -> None:
+        pass
 
     def enabled(self) -> bool:
         return bool(settings.metadata_provider_lrclib_enabled and settings.lyrics_provider_lrclib_enabled)

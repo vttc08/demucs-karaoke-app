@@ -98,6 +98,9 @@ class Settings(BaseSettings):
     whisperx_use_synced_lyrics: bool = False
     whisperx_preload_models: str = "transcription=tiny,align=en"
     lrclib_api_url: str = "https://lrclib.net"
+    # Optional registered-app credentials (https://lrclib.net/developers); raise LRCLIB rate limits.
+    lrclib_app_id: str = ""
+    lrclib_api_key: str = ""
     musixmatch_token: str = ""
     lyrics_ttml_storage_url: str = "https://lyrics-storage.binimum.org"
     lyrics_ttml_upgrade_timeout_seconds: float = 3.0
