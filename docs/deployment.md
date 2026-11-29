@@ -259,25 +259,32 @@ media/cache paths, service URL, and executable paths. Keep `/data` mounted and
 keep `DATABASE_URL` pointed at the same database if settings should survive
 container recreation.
 
-### Publishing Docker images from GitHub
+### Publishing Docker images and drafting a GitHub release
 
 The `docker-publish.yml` workflow builds and smoke-tests both production
-targets on pull requests and `dev`/`main` pushes. It publishes both targets
-as `linux/amd64` and `linux/arm64` images when a semantic version tag such as
-`v1.4.2` is pushed:
+targets on pull requests and `dev`/`main` pushes that change image inputs.
+Merge the release changes into `main` and wait for GitHub to receive the merge.
+Then create and push a new version tag, such as `v1.4.2`.
 
 ```bash
-git tag v1.4.2
-git push https://github.com/vttc08/demucs-karaoke-app.git v1.4.2
+git fetch origin main
+git tag -a v1.4.2 origin/main -m "v1.4.2"
+git push https://github.com/vttc08/demucs-karaoke-app.git refs/tags/v1.4.2
 ```
 
-Configure the repository variable `DOCKERHUB_USERNAME` and the repository
-secret `DOCKERHUB_TOKEN`. For a release tag such as `v0.0.1-dev`, the workflow
-publishes exactly three tags: `0.0.1-dev`, `0.0.1-dev-vocal-sync`, and `latest`.
-The `latest` tag is attached to the lightweight image and is pushed after
-vocal-sync so it appears first when Docker Hub is sorted by newest.
-After both images are published, the workflow updates the Docker Hub repository
-description from the root `README.md` using the same credentials.
+Configure the repository variable `DOCKERHUB_USERNAME` and secret
+`DOCKERHUB_TOKEN`. For `v1.4.2`, the workflow smoke-tests both targets and
+verifies that the tagged commit is in `main`'s history before publishing
+`1.4.2-vocal-sync`, `1.4.2`, and `latest` to Docker Hub for `linux/amd64` and
+`linux/arm64`. Both `1.4.2` and `latest` point to the lightweight image.
+Docker Hub's `latest` moves during this publish, before GitHub release approval.
+The workflow also attempts to sync the Docker Hub description from `README.md`.
+
+After both images publish successfully, GitHub Actions creates a draft under
+**Releases** with generated release notes. Review and edit the draft there,
+then click **Publish release** when it is ready. If the workflow fails, fix the
+cause and rerun the failed jobs in **Actions**. Reruns keep any existing draft
+or published release for the tag.
 
 Example runtime environment:
 

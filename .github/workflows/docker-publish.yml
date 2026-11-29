@@ -103,7 +103,7 @@ jobs:
 
   publish:
     name: Publish multi-platform images
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created
     needs: test-images
     runs-on: ubuntu-latest
     permissions:
@@ -114,6 +114,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify release commit is on main
+        shell: bash
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::Release tag $GITHUB_REF_NAME must point to a commit on main."
+            exit 1
+          fi
 
       - name: Derive release tags
         id: version
@@ -174,9 +184,31 @@ jobs:
           sbom: true
 
       - name: Sync Docker Hub description from README
+        continue-on-error: true
         uses: peter-evans/dockerhub-description@v5
         with:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: ${{ env.IMAGE_NAME }}
           readme-filepath: ./README.md
+
+  draft-release:
+    name: Create GitHub release draft
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Draft release with generated notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          release_tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq -- "$GITHUB_REF_NAME" <<< "$release_tags"; then
+            echo "A release already exists for $GITHUB_REF_NAME."
+            exit 0
+          fi
+
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes
