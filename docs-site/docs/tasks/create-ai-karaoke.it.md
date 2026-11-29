@@ -35,7 +35,7 @@ La schermata di configurazione prima dell'invio offre queste opzioni:
 
 WhisperX ha bisogno dei testi per sincronizzarli con la musica. L'applicazione li cerca usando i provider configurati.
 
-- L'app usa Last.fm per ricavare il titolo e l'artista dal titolo del video. Se i dati non sono corretti, inseriscili manualmente prima di cercare i testi.
+- L'app ricava titolo e artista dal titolo del video e, se necessario, consulta diversi provider musicali online. Se i dati non sono corretti, inseriscili manualmente prima di cercare i testi.
 - Il pulsante **Google** apre una nuova scheda e cerca `Artist - Title lyrics`. Copia i testi trovati nell'**editor dei testi**.
 - Puoi anche caricare un file di testo `.lrc` o `.txt`.
 - Se necessario, correggi i testi prima di aggiungere il brano alla coda.
@@ -118,7 +118,7 @@ L'applicazione può separare la voce e sincronizzare i testi dei file già prese
 
 1. Apri la pagina Media e fai clic su **Modifica** accanto al file.
 2. Nella pagina **Modifica dettagli multimediali**, modifica il titolo, l'artista o le opzioni di elaborazione karaoke.
-3. Usa **Automatico** per ricavare titolo e artista dal nome del file tramite Last.fm.
+3. Usa **Automatico** per ricavare titolo e artista dal nome del file.
     - Attiva **Rinomina sul disco** se vuoi modificare anche il nome del file.
 
 ??? note "Rinominare sul disco"

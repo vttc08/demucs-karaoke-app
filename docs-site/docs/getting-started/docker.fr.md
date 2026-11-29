@@ -28,10 +28,14 @@ Deux images sont disponibles :
 
 !!! note
 
-    Les jetons Musixmatch et Last.fm sont nécessaires pour la meilleure expérience des paroles. Sans eux, la fonctionnalité des paroles sera dégradée.
+    Un jeton Musixmatch est recommandé pour la meilleure expérience des paroles. Sans lui, les paroles seront dégradées.
 
-    - [Last.fm jeton](https://www.last.fm/api/authentication)
     - Jeton Musixmatch (application de bureau obligatoire): [suivre ce guide](https://spicetify.app/docs/faq#sometimes-popup-lyrics-andor-lyrics-plus-seem-to-not-work)
+    - ~~[Jeton Last.fm](https://www.last.fm/api/authentication)~~ À partir du 1er décembre 2026, les clés API Last.fm ne fonctionnent qu'avec un abonnement Last.fm Pro. L'application n'en a plus besoin pour trouver les titres et les artistes.
+    - [Clé API LRCLIB](https://lrclib.net) (facultatif) : permet d'obtenir une limite de débit LRCLIB beaucoup plus élevée.
+        - [Enregistrer une application](https://lrclib.net/developers)
+        - Sélectionnez "Server-side"
+        - Renseignez l'identifiant de l'application et la clé API dans `.env` sous `LRCLIB_APP_ID` et `LRCLIB_API_KEY`
 
 ### 4. Démarrer l'application { #4-start-the-application }
 

@@ -69,7 +69,7 @@ La página de medios sirve para gestionar la biblioteca de la aplicación, modif
 
     ---
 
-    Usa LastFM para inferir automáticamente el título y el artista de la pista a partir de títulos de YouTube.
+    Deduce automáticamente el título y el artista de la pista a partir de títulos de YouTube, con ayuda de varios proveedores de música en línea.
 
 -   :material-tune:{ .lg .middle } __Opciones avanzadas__
 

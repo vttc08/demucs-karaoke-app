@@ -97,13 +97,13 @@ Come ultima risorsa, scarica il video sul telefono con [Seal](https://f-droid.or
 
 Assicurati che l'applicazione sia aggiornata. Consulta la guida all'[aggiornamento](../getting-started/backup-and-restore.md#upgrade).
 
-Per usare la ricerca dei testi, devi configurare le [chiavi API di Last.fm e Musixmatch](../getting-started/docker.md#3-configure-the-environment).
+Per ottenere i migliori risultati nella ricerca dei testi, configura il [token Musixmatch](../getting-started/docker.md#3-configure-the-environment).
 
 Al momento l'applicazione cerca i testi su Musixmatch, LRCLIB e Netease. Se nessuno di questi servizi li contiene, non sarà possibile trovarli.
 
 L'[opzione Google Lyrics](../tasks/create-ai-karaoke.md#3-add-lyrics) cerca «artista - titolo». Puoi copiare i risultati e incollare il testo nella casella dedicata. Non è necessario che sia sincronizzato: vanno bene anche i testi semplici.
 
-Se l'applicazione trova il testo sbagliato, Last.fm potrebbe aver identificato male il titolo o l'artista. Inserisci i dati corretti e ripeti la ricerca.
+Se l'applicazione trova testi errati, potrebbe aver stimato male titolo o artista dal titolo del video, anche dopo aver consultato i provider di metadati. Inserisci titolo e artista corretti, poi ripeti la ricerca. I provider usati a questo scopo sono elencati in [Rilevamento di titolo e artista](../configuration/environments.md#song-title-and-artist-detection).
 
 Se nessuno dei servizi integrati trova il testo e vuoi usarne un altro, segui le istruzioni per [configurare un provider di testi personalizzato](../configuration/custom-lyrics-provider.md).
 

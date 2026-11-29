@@ -35,7 +35,7 @@ La página previa a la cola ofrece estas opciones:
 
 WhisperX necesita la letra para crear la temporización de karaoke. La aplicación busca en los proveedores de letras configurados.
 
-- Primero usa Last.fm para deducir el título y el artista a partir del título del vídeo. Si el resultado no es correcto, escribe el título y el artista manualmente antes de buscar.
+- Primero deduce el título y el artista a partir del título del vídeo, y consulta varios proveedores de música en línea cuando no está seguro. Si el resultado no es correcto, escribe el título y el artista manualmente antes de buscar.
 - El botón **Google** abre una pestaña nueva y busca `Artist - Title lyrics`. Copia el resultado en el **editor de letras**.
 - También puedes cargar un archivo de letras `.lrc` o `.txt`.
 - Edita la letra según sea necesario antes de añadir la canción a la cola de karaoke.
@@ -118,7 +118,7 @@ La aplicación puede aplicar separación de voces y alineación de letras a cont
 
 1. Abre la página Multimedia y haz clic en **Editar** para el elemento.
 2. En la página **Editar detalles multimedia**, modifica el título, el artista o las opciones de procesamiento de karaoke.
-3. Usa **Automático** para deducir el título y el artista a partir del nombre de archivo mediante Last.fm.
+3. Usa **Automático** para deducir el título y el artista a partir del nombre de archivo.
     - Esto cambia el nombre en la biblioteca. Activa **Rename on disk** si también debe cambiar el nombre de archivo.
 
 ??? note "Cambiar el nombre en disco"

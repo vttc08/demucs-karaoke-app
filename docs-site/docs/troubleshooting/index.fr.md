@@ -97,13 +97,13 @@ En dernier recours, téléchargez la vidéo sur votre téléphone avec [Seal](ht
 
 Vérifiez que l’application principale de karaoké est à jour. Consultez la page [Mise à niveau](../getting-started/backup-and-restore.md#upgrade).
 
-Vous **devez** configurer les [clés API Last.fm et Musixmatch](../getting-started/docker.md#3-configure-the-environment) pour utiliser les paroles.
+Configurez le [jeton Musixmatch](../getting-started/docker.md#3-configure-the-environment) pour obtenir les meilleurs résultats de paroles.
 
 L'application recherche actuellement Musixmatch, LRCLIB et Netease. Si aucun de ces fournisseurs ne contient les paroles, l'application ne peut pas les trouver.
 
 L’[option de recherche de paroles avec Google](../tasks/create-ai-karaoke.md#3-add-lyrics) cherche les paroles à partir de Artiste - Titre. Copiez les résultats et collez-les dans la zone de texte. Les paroles n’ont pas besoin d’être synchronisées : des paroles simples conviennent également.
 
-Si l'application trouve des paroles incorrectes, Last.fm peut avoir déduit le mauvais titre de chanson ou artiste. Entrez le bon titre et artiste, puis recherchez à nouveau.
+Si l'application trouve des paroles incorrectes, elle a pu deviner le mauvais titre de chanson ou artiste à partir du titre vidéo, même après avoir consulté les fournisseurs de métadonnées. Entrez le bon titre et artiste, puis recherchez à nouveau. Les fournisseurs utilisés à cet effet sont listés dans [Détection du titre et de l'artiste](../configuration/environments.md#song-title-and-artist-detection).
 
 Si aucun fournisseur intégré ne fonctionne et que vous souhaitez utiliser le vôtre, suivez les [instructions relatives aux fournisseurs de paroles personnalisés](../configuration/custom-lyrics-provider.md).
 

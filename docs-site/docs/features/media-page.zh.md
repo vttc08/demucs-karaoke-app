@@ -69,7 +69,7 @@
 
     ---
 
-    使用 Last.fm 根据 YouTube 标题自动推断音轨标题和艺人。
+    借助各种在线音乐来源，根据 YouTube 标题自动推断音轨标题和艺人。
 
 -   :material-tune:{ .lg .middle } __高级选项__
 
