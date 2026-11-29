@@ -113,7 +113,7 @@ Après avoir installé les préréglages par défaut, choisissez-en un comme poi
 
 ??? warning "Font names are case-sensitive"
 
-    `Roboto` and `roboto` refer to different font names. A misspelled or incorrectly cased name will not load. Loading Google Fonts also requires an internet connection.
+    `Roboto` et `roboto` désignent des noms de police différents. Respectez l’orthographe et la casse pour que la police se charge. Affichez les paroles avec cette police pendant que vous êtes en ligne pour que Karaoke mette en cache les fichiers de police utilisés et puisse les réutiliser hors connexion.
 
     **Custom Font Weight** contrôle l'épaisseur de la police. Les choix disponibles incluent Light, Regular, Medium et Bold.
 

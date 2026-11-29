@@ -113,7 +113,7 @@ For additional technical details, refer to [`custom_presets.md`](https://raw.git
 
 ??? warning "Font names are case-sensitive"
 
-    `Roboto` and `roboto` refer to different font names. A misspelled or incorrectly cased name will not load. Loading Google Fonts also requires an internet connection.
+    `Roboto` and `roboto` refer to different font names. A misspelled or incorrectly cased name will not load. Display lyrics with the font while online so Karaoke can cache the font files it uses for later offline playback.
 
 **Custom Font Weight** controls the font thickness. Available choices include Light, Regular, Medium, and Bold.
 

@@ -24,6 +24,17 @@ uses system fonts; it requires no asset, font, or script requests. The translate
 **Try again** link makes a normal request to `/queue`, where access rules still apply.
 Include `KARAOKE_BASE_PATH` in both paths when serving under a prefix.
 
+### Fonts without internet access
+
+Karaoke serves its interface fonts, Material Symbols icons, and default stage lyric fonts from the
+application files. They work on a first visit over the LAN when the internet is unavailable.
+
+The server stores stage Google Fonts stylesheets and the WOFF2 subsets used during rendering in
+`CACHE_PATH/google-fonts`. Render lyrics with the selected typeface while online to fill the cache.
+Keep the cache directory across container replacements or restarts. Clearing the application cache
+removes these downloads. If a new typeface or a missing glyph subset cannot be downloaded, the
+stage uses its existing fallback font stack.
+
 ### Client address behind a reverse proxy
 
 The admin login limiter uses the client address reported by Uvicorn. Uvicorn accepts

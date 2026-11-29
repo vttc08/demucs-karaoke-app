@@ -15,6 +15,7 @@ if __name__ == "__main__":
 import logging
 from logging_config import configure_logging
 from routes import (
+    fonts,
     media_files,
     lyrics,
     lyrics_presets,
@@ -128,6 +129,7 @@ def create_app() -> FastAPI:
         created_app.mount(f"{base_path}/help", StaticFiles(directory=docs_dir, html=True), name="help")
 
     created_app.include_router(media_files.router, prefix=base_path)
+    created_app.include_router(fonts.router, prefix=base_path)
     created_app.include_router(media_library.router, prefix=base_path)
     created_app.include_router(pages.router, prefix=base_path)
     created_app.include_router(lyrics.router, prefix=base_path)

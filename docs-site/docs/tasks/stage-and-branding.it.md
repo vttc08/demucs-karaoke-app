@@ -113,7 +113,7 @@ Per altri dettagli tecnici, consulta [`custom_presets.md`](https://raw.githubuse
 
 ??? warning "I nomi dei font distinguono tra maiuscole e minuscole"
 
-    `Roboto` e `roboto` sono nomi diversi. Se il nome è scritto in modo errato, il font non verrà caricato. Per usare Google Fonts è inoltre necessaria una connessione Internet.
+    `Roboto` e `roboto` sono nomi diversi. Se il nome è scritto in modo errato, il font non verrà caricato. Visualizza il testo della canzone con quel font mentre sei online, così Karaoke potrà salvare nella cache i file del font usati e riutilizzarli offline.
 
 **Spessore del font personalizzato** controlla lo spessore del carattere. Puoi scegliere tra Light, Regular, Medium e Bold.
 

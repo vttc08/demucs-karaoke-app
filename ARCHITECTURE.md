@@ -349,8 +349,9 @@ The stage page uses a websocket-first model:
   presets. The browser renders it only in fullscreen, above the original stage video/audio hero and
   below lyric text, as a muted looped video or cover-fit image. Missing files fail closed through
   the media element `error` event and do not affect stage playback.
-- Stage lyric fonts are self-hosted under `static/fonts/` so fullscreen playback can render Chinese
-  lyrics without depending on Google Fonts at runtime.
+- Interface fonts, Material Symbols, and the default stage lyric fonts are bundled under
+  `static/fonts/`. The authenticated stage font routes cache Google Fonts CSS and the WOFF2 glyph
+  subsets that browsers request. See [Fonts without internet access](docs/deployment.md#fonts-without-internet-access).
 
 ## Queue lyrics viewer flow
 

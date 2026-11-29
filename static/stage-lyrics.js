@@ -1039,7 +1039,8 @@ class StageLyricsController {
     const promise = new Promise((resolve) => {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = this.buildGoogleFontCss2Url(normalized, weights);
+      const googleUrl = new URL(this.buildGoogleFontCss2Url(normalized, weights));
+      link.href = window.KaraokeURLs.appUrl(`/api/fonts/css${googleUrl.search}`);
       link.crossOrigin = "anonymous";
       link.onload = () => {
         this.loadedFontFamilies.add(cacheKey);
@@ -1047,6 +1048,11 @@ class StageLyricsController {
         resolve();
       };
       link.onerror = () => {
+        if (link.href !== googleUrl.href) {
+          link.href = googleUrl.href;
+          return;
+        }
+        link.remove();
         this.failedFontFamilies.add(cacheKey);
         this.pendingFontLoads.delete(cacheKey);
         resolve();

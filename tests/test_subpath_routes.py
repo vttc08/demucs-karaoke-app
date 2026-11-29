@@ -61,6 +61,7 @@ def test_app_serves_pages_assets_api_and_websocket_under_configured_subpath(tmp_
         login_page = client.get("/karaoke/login")
         assert login_page.status_code == 200
         assert 'action="/karaoke/login"' in login_page.text
+        assert 'href="/karaoke/static/fonts/ui.css?' in login_page.text
 
         queue_page = client.get("/karaoke/queue")
         assert queue_page.status_code == 200

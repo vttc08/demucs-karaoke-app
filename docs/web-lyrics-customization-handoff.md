@@ -40,9 +40,11 @@ This document captures extension points for future lyric-style customization on 
   spacing, 5px outline, one previous line, two next lines, 60% surrounding line size/opacity, and fade animation.
 - The karaoke preset uses the local `ZCOOL QingKe HuangYou` face instead of the decorative script fallback.
 - Custom font stacks are applied as CSS `font-family` values and only take effect when the user clicks
-  the explicit Apply or Save actions. At that point the page requests the first non-generic,
-  non-local font family from Google Fonts once in light (300), regular (400), medium (500), and bold
-  (700) weights when available; typing in the textbox does not trigger network requests.
+  the explicit Apply or Save actions. The page requests the first non-generic, non-local family in
+  light (300), regular (400), medium (500), and bold (700) weights when available. The server caches
+  the Google Fonts stylesheet and downloads glyph subsets as the browser renders them. The browser
+  can try Google directly if the server cannot fetch a resource. Typing in the textbox does not
+  trigger network requests.
 - The custom-font panel offers those four weights only for Custom typefaces. Built-in CJK presets
   retain their intentional karaoke weight; operators can open the panel-header help link for the
   broader documentation without adding explanatory text to the control row.

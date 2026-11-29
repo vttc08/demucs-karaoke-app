@@ -65,7 +65,7 @@ finished design.
 | Setting | Accepted values | What it changes |
 | --- | --- | --- |
 | `fontPreset` | `karaoke_cjk`, `readable_cjk`, `system_cjk`, `serif_cjk`, `custom` | Selects one of the built-in CJK-safe font stacks, or enables a custom Google Font. |
-| `customFontFamily` | A Google Fonts family name, up to 220 characters | Used only with `fontPreset: "custom"`; for example `"Roboto"` or `"Playfair Display"`. The Stage page loads the font when it is available online. |
+| `customFontFamily` | A Google Fonts family name, up to 220 characters | Used only with `fontPreset: "custom"`, for example `"Roboto"` or `"Playfair Display"`. Display lyrics with the font while online to cache the font files used. |
 | `customFontWeight` | `300`, `400`, `500`, `700` | Weight requested for a custom font. Choose a weight the selected Google Font provides. |
 | `sizeVw` | `3.2`–`8.8` | Main lyric text size in viewport-width units. |
 | `lineWidthPct` | `60`–`100` | Maximum lyric line width as a percentage of the stage width. |

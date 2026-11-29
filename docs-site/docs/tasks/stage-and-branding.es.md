@@ -114,7 +114,7 @@ Para detalles técnicos adicionales, consulta [`custom_presets.md`](https://raw.
 
 ??? warning "Los nombres de fuente distinguen mayúsculas y minúsculas"
 
-    `Roboto` y `roboto` se refieren a nombres de fuente diferentes. Un nombre mal escrito o con mayúsculas incorrectas no se cargará. Cargar Google Fonts también requiere conexión a Internet.
+    `Roboto` y `roboto` se refieren a nombres de fuente diferentes. Un nombre mal escrito o con mayúsculas incorrectas no se cargará. Muestra la letra con esa fuente mientras tengas conexión para que Karaoke guarde los archivos de fuente que usa y pueda reutilizarlos sin conexión.
 
 **Custom Font Weight** controla el grosor de la fuente. Las opciones disponibles incluyen Light, Regular, Medium y Bold.
 
