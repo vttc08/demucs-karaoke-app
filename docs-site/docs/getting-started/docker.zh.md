@@ -28,10 +28,14 @@ mv .env.example .env
 
 !!! note
 
-    要获得完整的歌词功能，需要配置 Musixmatch 和 Last.fm 的 token。未配置 token 时，歌词功能仍可使用，但可用的歌词来源会减少，结果也可能不完整。
+    为获得最佳歌词体验，建议配置 Musixmatch token。未配置时，歌词结果可能不完整。
 
-- [Last.fm token](https://www.last.fm/api/authentication)
 - Musixmatch token（需要桌面应用）：[请参阅此指南](https://spicetify.app/docs/faq#sometimes-popup-lyrics-andor-lyrics-plus-seem-to-not-work)
+- ~~[Last.fm token](https://www.last.fm/api/authentication)~~ 从 2026 年 12 月 1 日起，Last.fm API key 仅适用于订阅 Last.fm Pro 的用户。应用查找歌曲名和艺人时已不再需要它。
+- [LRCLIB](https://lrclib.net) API key（可选）：可大幅提高 LRCLIB 的速率限制。
+    - [注册应用](https://lrclib.net/developers)
+    - 选择 "Server-side"
+    - 将 app ID 和 API key 作为 `LRCLIB_APP_ID` 和 `LRCLIB_API_KEY` 写入 `.env`
 
 ### 4. 启动应用程序 { #4-start-the-application }
 

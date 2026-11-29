@@ -53,13 +53,27 @@ The following variables configure the main FastAPI application.
 | Variable | Default | Description |
 | --- | --- | --- |
 | `MUSIXMATCH_TOKEN` | empty | Musixmatch token used by the lyrics provider. |
-| `LASTFM_API_KEY` | empty | Last.fm API key used to improve title and artist metadata inference. |
+| `LASTFM_API_KEY` | empty | Optional Last.fm API key, used as one more source when guessing the title and artist. From December 1, 2026, keys only work with Last.fm Pro; a rejected key is skipped and the other sources keep working. |
 | `LRCLIB_API_URL` | `https://lrclib.net` | Base URL for the LRCLIB lyrics provider. |
+| `LRCLIB_APP_ID` | empty | Optional app ID of a [registered LRCLIB application](https://lrclib.net/developers). Raises the LRCLIB rate limit. |
+| `LRCLIB_API_KEY` | empty | Optional API key of a server-side LRCLIB application. Raises the rate limit much further. Keep it secret. If LRCLIB rejects the ID or key, the app logs a warning and continues without them. |
 | `LYRICS_TTML_STORAGE_URL` | `https://lyrics-storage.binimum.org` | Service URL used for optional TTML upgrades to supported synced lyrics. |
 | `LYRICS_TTML_UPGRADE_TIMEOUT_SECONDS` | `3.0` | Maximum time to wait for a TTML upgrade. The original lyrics result remains available if the upgrade times out. |
 | `LYRICS_PROVIDER_CUSTOM_PATHS` | empty | Optional comma-separated list of Python files or directories containing custom lyrics-provider modules. Directories are scanned for top-level `.py` files. |
 | `LYRICS_PROVIDER_NETEASE_ENABLED` | `true` | Enables the NetEase lyrics provider. |
 | `LYRICS_PROVIDER_LRCLIB_ENABLED` | `true` | Enables the LRCLIB lyrics provider. |
+
+### Song title and artist detection
+
+The app first works out the song title and artist from the YouTube video title on its own. When it isn't sure (for example, it can't tell which part is the artist), it checks online music databases. None of them need an API key.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `METADATA_INFERENCE_ONLINE` | `true` | Check online sources when the title can't be read with confidence. Set to `false` to only use the video title. |
+| `METADATA_INFERENCE_BUDGET_SECONDS` | `3.0` | Maximum time to spend on the online check. After that, the app goes with its own guess. |
+| `METADATA_PROVIDER_DEEZER_ENABLED` | `true` | Use Deezer search. |
+| `METADATA_PROVIDER_LRCLIB_ENABLED` | `true` | Use LRCLIB search. Also needs `LYRICS_PROVIDER_LRCLIB_ENABLED`. |
+| `METADATA_PROVIDER_YTMUSIC_ENABLED` | `false` | Use YouTube Music search. It relies on an unofficial API that can stop working without notice; if it does, the other sources are still used. |
 
 ### Demucs and karaoke processing
 

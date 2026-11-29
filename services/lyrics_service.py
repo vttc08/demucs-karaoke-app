@@ -77,9 +77,25 @@ class LyricsService:
         self._custom_providers_cache = providers
         return providers
 
-    async def infer_song_metadata(self, title: str, artist: Optional[str] = None) -> InferredSong:
-        """Infer normalized metadata for downstream lyrics providers."""
-        inferred = await self.metadata_inferrer.infer(title=title, artist=artist)
+    async def infer_song_metadata(
+        self,
+        title: str,
+        artist: Optional[str] = None,
+        channel: Optional[str] = None,
+        duration: Optional[int] = None,
+    ) -> InferredSong:
+        """Infer normalized metadata for downstream lyrics providers.
+
+        ``channel`` (YouTube uploader) and ``duration`` (seconds) are evidence
+        only and are passed to the inferrer only when provided, so older
+        inferrers keep working.
+        """
+        kwargs: dict[str, Any] = {}
+        if channel:
+            kwargs["channel"] = channel
+        if duration:
+            kwargs["duration"] = int(duration)
+        inferred = await self.metadata_inferrer.infer(title=title, artist=artist, **kwargs)
         logger.debug(
             "Inferred lyrics metadata title=%r artist=%r source=%s",
             inferred.title,
@@ -94,16 +110,44 @@ class LyricsService:
         artist: Optional[str] = None,
         youtube_title: Optional[str] = None,
         infer: Optional[bool] = True,
+        channel: Optional[str] = None,
+        duration: Optional[int] = None,
     ) -> Optional[LyricsPayload]:
         """Resolve lyrics payload with provider fallback behavior."""
+        payload, _inferred = await self.resolve_lyrics_detailed(
+            title=title,
+            artist=artist,
+            youtube_title=youtube_title,
+            infer=infer,
+            channel=channel,
+            duration=duration,
+        )
+        return payload
+
+    async def resolve_lyrics_detailed(
+        self,
+        title: str,
+        artist: Optional[str] = None,
+        youtube_title: Optional[str] = None,
+        infer: Optional[bool] = True,
+        channel: Optional[str] = None,
+        duration: Optional[int] = None,
+    ) -> tuple[Optional[LyricsPayload], InferredSong]:
+        """Resolve lyrics and also return the metadata used for the lookup.
+
+        Callers reporting "not found" reuse the inferred metadata instead of
+        inferring again (which could repeat online lookups).
+        """
         lookup_title = (youtube_title or title).strip()
         logger.debug("Got YouTube title=%r artist=%r", lookup_title, artist)
         if infer:
-            inferred_song = await self.infer_song_metadata(title=lookup_title, artist=artist)
+            inferred_song = await self.infer_song_metadata(
+                title=lookup_title, artist=artist, channel=channel, duration=duration
+            )
         else:
             inferred_song = InferredSong(title=lookup_title, artist=artist, source="input")
         if not inferred_song.title:
-            return None
+            return None, inferred_song
         if self._uses_runtime_provider_settings:
             self.providers = self._build_default_providers()
         debug_query = self._build_debug_query(inferred_song)
@@ -135,7 +179,7 @@ class LyricsService:
                     inferred_song.artist,
                     payload.is_synced,
                     )
-                return payload
+                return payload, inferred_song
             logger.debug("Provider %s lyrics not found query=%r", provider.name, debug_query)
 
         custom_providers = self._get_custom_providers() if self._uses_runtime_provider_settings else []
@@ -215,7 +259,7 @@ class LyricsService:
                     best_payload.is_synced,
                     best_is_custom,
                 )
-                return best_payload
+                return best_payload, inferred_song
 
         logger.info(
             "Lyrics not found title=%r artist=%r inferred_source=%s",
@@ -224,7 +268,7 @@ class LyricsService:
             inferred_song.source,
         )
         logger.debug("Provider lookup exhausted lyrics not found query=%r", debug_query)
-        return None
+        return None, inferred_song
 
     async def fetch_lyrics(
         self,

@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from services.lyrics_service import LyricsService
+from services.title_parser import parse_title
 
 from scripts.lyrics_inference_cli import _load_sample_titles
 
@@ -38,7 +39,17 @@ def _format_provider_details(provider_details: dict[str, object] | None) -> list
     if not provider_details:
         return []
     details: list[str] = []
-    preferred_keys = ("song_id", "song_title", "song_artist", "selected_query", "selected_score", "candidate_count")
+    preferred_keys = (
+        "song_id",
+        "song_title",
+        "song_artist",
+        "lrclib_id",
+        "matched_title",
+        "matched_artist",
+        "selected_query",
+        "selected_score",
+        "candidate_count",
+    )
     for key in preferred_keys:
         value = provider_details.get(key)
         if value is None or value == "":
@@ -66,24 +77,45 @@ async def _debug_title(
     raw_title: str,
     *,
     artist_hint: str | None = None,
+    channel: str | None = None,
+    duration: int | None = None,
     printer: Callable[[str], None] = print,
 ) -> None:
     printer("")
     printer(f"Input title: {raw_title}")
     if artist_hint:
         printer(f"Artist hint: {artist_hint}")
+    if channel:
+        printer(f"Channel: {channel}")
 
-    inferred = await service.infer_song_metadata(title=raw_title, artist=artist_hint)
+    extra: dict[str, object] = {}
+    if channel:
+        extra["channel"] = channel
+    if duration:
+        extra["duration"] = duration
+    detailed = getattr(getattr(service, "metadata_inferrer", None), "infer_detailed", None)
+    trace = None
+    if detailed is not None:
+        inferred, parsed, trace = await detailed(raw_title, artist=artist_hint, **extra)
+    else:
+        parsed = None
+        inferred = await service.infer_song_metadata(title=raw_title, artist=artist_hint, **extra)
+    if parsed is None:
+        parsed = parse_title(raw_title, channel=channel, artist_hint=artist_hint)
+    printer(f"Parser confidence: {parsed.confidence} ({', '.join(parsed.reasons) or '-'})")
+    if trace is not None:
+        printer(f"Online lookup: {trace.summary()}")
     printer(f"Inferred metadata: {_format_artist_title(inferred.title, inferred.artist)}")
     printer(f"Inference source: {inferred.source}")
     printer(f"Provider query title: {inferred.title}")
     printer(f"Provider query artist: {inferred.artist or '(none)'}")
 
     try:
+        # Reuse the inference above instead of inferring (and calling providers) again.
         payload = await service.resolve_lyrics(
-            title=raw_title,
-            artist=artist_hint,
-            youtube_title=raw_title,
+            title=inferred.title,
+            artist=inferred.artist,
+            infer=False,
         )
     except Exception as exc:  # pragma: no cover - user-facing debug output
         printer(f"Lyrics fetch error: {exc.__class__.__name__}: {exc}")
@@ -112,6 +144,7 @@ async def _run_menu(
     *,
     input_fn: Callable[[str], str] = input,
     printer: Callable[[str], None] = print,
+    channel: str | None = None,
 ) -> None:
     while True:
         printer("")
@@ -134,14 +167,14 @@ async def _run_menu(
                 printer("No title entered.")
                 continue
             artist_hint = input_fn("Artist hint (optional): ").strip() or None
-            await _debug_title(service, raw_title, artist_hint=artist_hint, printer=printer)
+            await _debug_title(service, raw_title, artist_hint=artist_hint, channel=channel, printer=printer)
             continue
         if choice.isdigit():
             index = int(choice) - 1
             if not 0 <= index < len(sample_titles):
                 printer("Invalid sample number.")
                 continue
-            await _debug_title(service, sample_titles[index], printer=printer)
+            await _debug_title(service, sample_titles[index], channel=channel, printer=printer)
             continue
 
         printer("Invalid choice. Enter a number, m, or q.")
@@ -151,10 +184,20 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Step through karaoke sample titles and debug lyrics provider lookups.",
     )
+    parser.add_argument(
+        "--channel",
+        default=None,
+        help="Optional YouTube channel (evidence only) applied to every title in this session.",
+    )
+    parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="Skip online metadata providers (local parser only).",
+    )
     return parser
 
 
-async def _main_async() -> int:
+async def _main_async(channel: str | None = None) -> int:
     service = LyricsService()
     sample_titles = _load_sample_titles()
     if not sample_titles:
@@ -163,14 +206,21 @@ async def _main_async() -> int:
 
     provider_chain = ", ".join(getattr(provider, "name", provider.__class__.__name__) for provider in service.providers)
     print(f"Provider chain: {provider_chain}")
-    await _run_menu(service, sample_titles)
+    await _run_menu(service, sample_titles, channel=channel)
     return 0
 
 
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    build_parser().parse_args()
-    return asyncio.run(_main_async())
+    # httpx logs full request URLs at INFO, including Last.fm api_key / Musixmatch usertoken.
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(logging.WARNING)
+    args = build_parser().parse_args()
+    if args.offline:
+        from config import settings
+
+        settings.metadata_inference_online = False
+    return asyncio.run(_main_async(channel=args.channel))
 
 
 if __name__ == "__main__":

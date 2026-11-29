@@ -27,6 +27,8 @@ class LyricsManager {
       title: '',
       artist: '',
       youtubeTitle: '',
+      channel: '',
+      durationSeconds: null,
       alignLyricsRequested: false,
       whisperxAlignLanguageOverride: '',
       processLyricsLines: false,
@@ -90,6 +92,8 @@ class LyricsManager {
     this.state.title = '';
     this.state.artist = '';
     this.state.youtubeTitle = '';
+    this.state.channel = '';
+    this.state.durationSeconds = null;
     this.state.alignLyricsRequested = false;
     this.state.whisperxAlignLanguageOverride = '';
     this.state.processLyricsLines = false;
@@ -212,12 +216,22 @@ class LyricsManager {
   }
 
   /**
-   * Set title and artist for resolution
+   * Set title and artist for resolution.
+   * `channel` is the YouTube uploader and `durationSeconds` the video length:
+   * both are sent as inference evidence only, never used as the artist.
+   * Omit them to keep the current values.
    */
-  setMetadata(title, artist, youtubeTitle = '') {
+  setMetadata(title, artist, youtubeTitle = '', channel = undefined, durationSeconds = undefined) {
     this.state.title = title || '';
     this.state.artist = artist || '';
     this.state.youtubeTitle = youtubeTitle || '';
+    if (channel !== undefined) {
+      this.state.channel = channel || '';
+    }
+    if (durationSeconds !== undefined) {
+      const seconds = Number(durationSeconds);
+      this.state.durationSeconds = Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : null;
+    }
     this.notifyListeners();
   }
 
@@ -314,6 +328,12 @@ class LyricsManager {
     }
     if (trigger === 'auto' && this.state.youtubeTitle) {
       payload.youtube_title = this.state.youtubeTitle;
+    }
+    if (trigger === 'auto' && this.state.channel) {
+      payload.channel = this.state.channel;
+    }
+    if (trigger === 'auto' && this.state.durationSeconds) {
+      payload.duration = this.state.durationSeconds;
     }
 
     if (trigger == 'manual') {

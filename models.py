@@ -299,6 +299,8 @@ class LyricsResolveRequest(BaseModel):
     artist: Optional[str] = None
     youtube_title: Optional[str] = None
     infer: Optional[bool] = True
+    channel: Optional[str] = None
+    duration: Optional[int] = Field(default=None, ge=0, le=86400)
 
 
 class LyricsAlternativeResponse(BaseModel):

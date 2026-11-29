@@ -53,13 +53,27 @@ Les variables suivantes configurent l'application principale FastAPI.
 | Variable | Default | Description |
 | --- | --- | --- |
 | `MUSIXMATCH_TOKEN` | empty | Musixmatch token used by the lyrics provider. |
-| `LASTFM_API_KEY` | empty | Last.fm API key used to improve title and artist metadata inference. |
+| `LASTFM_API_KEY` | empty | Clé API Last.fm facultative, utilisée comme source supplémentaire pour deviner le titre et l'artiste. À partir du 1er décembre 2026, les clés ne fonctionnent qu'avec Last.fm Pro ; une clé rejetée est ignorée et les autres sources continuent de fonctionner. |
 | `LRCLIB_API_URL` | `https://lrclib.net` | Base URL for the LRCLIB lyrics provider. |
+| `LRCLIB_APP_ID` | empty | Identifiant facultatif d'une [application LRCLIB enregistrée](https://lrclib.net/developers). Augmente la limite de débit LRCLIB. |
+| `LRCLIB_API_KEY` | empty | Clé API facultative d'une application LRCLIB côté serveur (« Server-side »). Augmente la limite de débit bien davantage. Gardez-la secrète. Si LRCLIB rejette l'identifiant ou la clé, l'application journalise un avertissement et continue sans eux. |
 | `LYRICS_TTML_STORAGE_URL` | `https://lyrics-storage.binimum.org` | Service URL used for optional TTML upgrades to supported synced lyrics. |
 | `LYRICS_TTML_UPGRADE_TIMEOUT_SECONDS` | `3.0` | Maximum time to wait for a TTML upgrade. The original lyrics result remains available if the upgrade times out. |
 | `LYRICS_PROVIDER_CUSTOM_PATHS` | empty | Optional comma-separated list of Python files or directories containing custom lyrics-provider modules. Directories are scanned for top-level `.py` files. |
 | `LYRICS_PROVIDER_NETEASE_ENABLED` | `true` | Enables the NetEase lyrics provider. |
 | `LYRICS_PROVIDER_LRCLIB_ENABLED` | `true` | Enables the LRCLIB lyrics provider. |
+
+### Détection du titre et de l'artiste { #song-title-and-artist-detection }
+
+L'application détermine d'abord le titre et l'artiste à partir du titre de la vidéo YouTube, par ses propres moyens. Lorsqu'elle n'en est pas certaine (par exemple, si elle ne parvient pas à déterminer quelle partie correspond à l'artiste), elle consulte les bases de données musicales en ligne. Aucune d'entre elles ne nécessite de clé API.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `METADATA_INFERENCE_ONLINE` | `true` | Interroge les sources en ligne lorsque le titre ne peut pas être lu avec certitude. Mettez `false` pour n'utiliser que le titre de la vidéo. |
+| `METADATA_INFERENCE_BUDGET_SECONDS` | `3.0` | Durée maximale consacrée à la vérification en ligne. Ensuite, l'application retient sa propre estimation. |
+| `METADATA_PROVIDER_DEEZER_ENABLED` | `true` | Utilise la recherche Deezer. |
+| `METADATA_PROVIDER_LRCLIB_ENABLED` | `true` | Utilise la recherche LRCLIB. Nécessite aussi `LYRICS_PROVIDER_LRCLIB_ENABLED`. |
+| `METADATA_PROVIDER_YTMUSIC_ENABLED` | `false` | Utilise la recherche YouTube Music. Elle repose sur une API non officielle qui peut cesser de fonctionner sans préavis ; si c'est le cas, les autres sources restent utilisées. |
 
 ### Démucs et karaokés { #demucs-and-karaoke-processing }
 

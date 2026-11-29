@@ -69,7 +69,7 @@ The media page is for managing apps library and modify downloaded songs, and upl
 
     ---
 
-    Use LastFM to automatically infer track title and artist from YouTube titles.
+    Automatically infer the track title and artist from YouTube titles, with help from various online music providers.
 
 -   :material-tune:{ .lg .middle } __Advanced options__
 

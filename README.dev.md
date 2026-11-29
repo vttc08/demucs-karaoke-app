@@ -379,14 +379,57 @@ uv run scripts/lyrics_inference_cli.py --samples
 # Add custom titles
 uv run scripts/lyrics_inference_cli.py --title "JAY CHOU (周杰伦) - PIAO YI (飄移)"
 
+# Supply the YouTube channel as evidence (e.g. "<Artist> - Topic" uploads)
+uv run scripts/lyrics_inference_cli.py --title "荷塘月色" --channel "凤凰传奇 - Topic"
+
 # Interactive mode
 uv run scripts/lyrics_inference_cli.py --interactive
 ```
-Set `LASTFM_API_KEY` in `.env` to enable online Last.fm-assisted inference; otherwise the CLI uses regex-only local inference.
+Each result prints the local parser's `Confidence` and evidence `Reasons`. Library artists from the database are used as evidence automatically.
+
+Parses that are not `high` confidence are checked online: Deezer and LRCLIB (both keyless), plus Last.fm when `LASTFM_API_KEY` is set, are queried concurrently and the first result the upload itself supports wins (see ARCHITECTURE.md, "Metadata inference"). Results print an `Online:` trace (providers tried, skipped, winner, elapsed). Useful flags:
+
+```bash
+# Duration (seconds) lets title-only uploads match on length
+uv run scripts/lyrics_inference_cli.py --title "Kissing Everywhere" --duration 245
+# Local parser only, no network
+uv run scripts/lyrics_inference_cli.py --samples --offline
+```
+
+Environment settings (env only, not in the Settings UI):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `METADATA_INFERENCE_ONLINE` | `true` | Online check for medium/low confidence parses |
+| `METADATA_INFERENCE_BUDGET_SECONDS` | `3.0` | Hard cap on the online check; the local parse is used after it |
+| `METADATA_PROVIDER_DEEZER_ENABLED` | `true` | Deezer search (keyless, ~50 req / 5 s) |
+| `METADATA_PROVIDER_LRCLIB_ENABLED` | `true` | LRCLIB search (keyless, shares the lyrics client's cache and limits) |
+| `METADATA_PROVIDER_YTMUSIC_ENABLED` | `false` | Unofficial YouTube Music search (`ytmusicapi`, installed by default) |
+| `LRCLIB_APP_ID` | empty | Optional LRCLIB registered app ID; raises LRCLIB limits for metadata and lyrics |
+| `LRCLIB_API_KEY` | empty | Optional LRCLIB server-side API key (secret, `.env` only); raises limits further. Rejected credentials fall back to anonymous access |
+
+Last.fm is optional. From 2026-12-01 Last.fm keys only work if the key owner has Last.fm Pro; a rejected key puts Last.fm in a one-hour cooldown and the keyless providers carry on.
+
+### End-to-end lyrics benchmark
+`scripts/lyrics_e2e_benchmark.py` runs titles through inference **and** the real lyrics providers from `.env`, and reports correct/wrong lyrics, latency and call counts per strategy (`local`, `legacy`, `race`, `wait_all`, `sequential`, `race_swap`):
+
+```bash
+# Hand-labelled corpus (132 uploads)
+uv run python scripts/lyrics_e2e_benchmark.py --corpus tests/fixtures/metadata_title_corpus.json --show-wrong
+# Random library songs, searched on YouTube like the app does
+ssh <media-host> 'ls <music-dir>/English | shuf -n 10' > /tmp/songs.txt
+ssh <media-host> 'ls <music-dir>/Chinese | shuf -n 10' >> /tmp/songs.txt
+uv run python scripts/lyrics_e2e_benchmark.py --sample --show-wrong < /tmp/songs.txt
+# Re-record the provider fixture used by the offline corpus tests
+uv run python scripts/lyrics_e2e_benchmark.py --record-providers tests/fixtures/metadata_provider_responses.json
+```
+Lyrics results and yt-dlp searches are cached in `.cache/lyrics-benchmark/`, so reruns mostly repeat only metadata calls. Secrets are never printed.
 
 ### Lyrics provider debug CLI
 ```bash
 uv run scripts/lyrics_debug_cli.py
+# optionally apply a channel to every title in the session
+uv run scripts/lyrics_debug_cli.py --channel "Sing King"
 ```
 Use this menu-driven helper to step through the bundled karaoke titles or paste a custom YouTube title, then inspect the inferred metadata, provider, and editable lyrics box.
 
@@ -470,8 +513,11 @@ The downloader uses explicit audio-only selectors first for karaoke audio downlo
 Some YouTube videos require yt-dlp's external JavaScript execution support. The Python dependency `yt-dlp-ejs` is included in this project, but the JavaScript runtime itself is optional. Install Deno and set **Deno path** in Settings, or set `YTDLP_DENO_PATH=/usr/local/bin/deno` in the environment. Leave it empty to keep the old command shape.
 Runtime proxy is supported through settings (`yt-dlp Proxy URL`) and applied to:
 - yt-dlp search/download commands
-- lyrics provider requests (Musixmatch, NetEase, LRCLib, and Last.fm metadata lookup)
-Supported schemes: `http`, `https`, `socks4`, `socks4a`, `socks5`, `socks5h`.
+- lyrics provider requests (Musixmatch, NetEase, LRCLib) and metadata lookups (Deezer, LRCLIB, Last.fm)
+Supported schemes: `http`, `https`, `socks4`, `socks4a`, `socks5`, `socks5h`. yt-dlp accepts all of them; the
+Python HTTP client (httpx, with `socksio` for SOCKS) supports `http`, `https`, `socks5` and `socks5h`. With a
+`socks4`/`socks4a` proxy, lyrics and metadata requests connect directly and a warning is logged once.
+The YouTube Music provider (`ytmusicapi`) uses an `http`/`https` proxy only; with a SOCKS proxy it connects directly.
 Leave proxy empty for direct connections.
 
 Manual yt-dlp debugging commands (replace `VIDEO_ID`):

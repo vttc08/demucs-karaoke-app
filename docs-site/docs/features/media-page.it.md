@@ -69,7 +69,7 @@ La pagina della libreria consente di gestire i file multimediali dell'applicazio
 
     ---
 
-    Usa Last.fm per ricavare automaticamente titolo e artista dai titoli dei video YouTube.
+    Ricava automaticamente titolo e artista dai titoli dei video YouTube, con l'aiuto di vari provider musicali online.
 
 -   :material-tune:{ .lg .middle } __Opzioni avanzate__
 

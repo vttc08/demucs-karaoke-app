@@ -98,13 +98,13 @@ YouTube 可能会屏蔽或限制 VPS 提供商使用的 IP 地址。即使是家
 
 请确保主卡拉 OK 应用是最新版本。请参阅[升级](../getting-started/backup-and-restore.md#upgrade)。
 
-要使用歌词功能，您**必须**配置 [Last.fm 和 Musixmatch API 密钥](../getting-started/docker.md#3-configure-the-environment)。
+为获得最佳歌词结果，请配置 [Musixmatch token](../getting-started/docker.md#3-configure-the-environment)。
 
 应用目前会搜索 Musixmatch、LRCLIB 和 Netease。如果这些提供商都没有相应歌词，应用就无法找到歌词。
 
 [Google 歌词选项](../tasks/create-ai-karaoke.md#3-add-lyrics)会搜索 `Artist - Title lyrics`。您可以复制搜索结果并将歌词粘贴到文本框中。歌词不需要预先同步，普通歌词也可以使用。
 
-如果应用找到的歌词不正确，可能是 Last.fm 推断出了错误的歌曲名或艺人。请输入正确的歌曲名和艺人，然后再次搜索。
+如果应用找到的歌词不正确，可能是它根据视频标题猜错了歌曲名或艺人，即使已经查询过元数据来源也可能如此。请输入正确的歌曲名和艺人，然后再次搜索。所用来源列于[歌曲名和艺人检测](../configuration/environments.md#song-title-and-artist-detection)。
 
 如果内置提供商都无法使用，而您想使用自己的提供商，请按照[自定义歌词提供商说明](../configuration/custom-lyrics-provider.md)操作。
 

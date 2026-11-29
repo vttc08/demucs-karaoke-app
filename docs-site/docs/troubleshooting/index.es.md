@@ -97,13 +97,13 @@ Como último recurso, descarga el vídeo en tu teléfono con [Seal](https://f-dr
 
 Asegúrate de que la aplicación principal de karaoke esté actualizada. Consulta [Actualizar](../getting-started/backup-and-restore.md#upgrade).
 
-Para que funcionen las letras, **debes** configurar las [claves de API de Last.fm y Musixmatch](../getting-started/docker.md#3-configure-the-environment).
+Configura el [token de Musixmatch](../getting-started/docker.md#3-configure-the-environment) para obtener los mejores resultados con las letras.
 
 Actualmente, la aplicación busca en Musixmatch, LRCLIB y Netease. Si ninguno de estos proveedores contiene las letras, la aplicación no podrá encontrarlas.
 
 La [opción de letras de Google](../tasks/create-ai-karaoke.md#3-add-lyrics) busca letras con el formato Artista - Título. Puedes copiar los resultados y pegarlos en el cuadro de texto. Las letras no tienen que estar sincronizadas; también sirven unas letras sin sincronización.
 
-Si la aplicación encuentra letras incorrectas, es posible que Last.fm haya inferido un título o artista equivocado. Introduce el título y el artista correctos y vuelve a buscar.
+Si la aplicación encuentra letras incorrectas, es posible que haya deducido un título o artista equivocado a partir del título del vídeo, incluso después de consultar los proveedores de metadatos. Introduce el título y el artista correctos y vuelve a buscar. Los proveedores usados para esto se describen en [Detección del título y del artista](../configuration/environments.md#song-title-and-artist-detection).
 
 Si ninguno de los proveedores integrados funciona y quieres usar tu propio proveedor, sigue las [instrucciones para proveedores de letras personalizados](../configuration/custom-lyrics-provider.md).
 

@@ -30,3 +30,23 @@ def fast_websocket_heartbeat():
         settings.ffmpeg_audio_codec = original_ffmpeg_audio_codec
         settings.separation_backend = original_separation_backend
         settings.sherpa_spleeter_model = original_sherpa_spleeter_model
+
+
+@pytest.fixture(autouse=True)
+def offline_metadata_inference(monkeypatch):
+    """Never call real metadata providers from tests; opt in with fake providers.
+
+    Also resets the process-wide LRCLIB cache and provider cooldowns so tests
+    cannot leak cached responses or rate-limit state into each other.
+    """
+    from config import settings
+    from services.metadata_providers import reset_metadata_provider_state
+
+    monkeypatch.setattr(settings, "metadata_inference_online", False)
+    # A developer .env may hold real LRCLIB credentials or enable ytmusic; tests start from defaults.
+    monkeypatch.setattr(settings, "lrclib_app_id", "")
+    monkeypatch.setattr(settings, "lrclib_api_key", "")
+    monkeypatch.setattr(settings, "metadata_provider_ytmusic_enabled", False)
+    reset_metadata_provider_state()
+    yield
+    reset_metadata_provider_state()

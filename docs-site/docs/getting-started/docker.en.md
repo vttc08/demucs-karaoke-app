@@ -28,10 +28,14 @@ Two images are available:
 
 !!! note
 
-    Musixmatch and Last.fm tokens are required for the best lyrics experience. Without them, lyrics functionality will be degraded.
+    A Musixmatch token is recommended for the best lyrics experience. Without it, lyrics will be degraded.
 
-- [Last.fm token](https://www.last.fm/api/authentication)
 - Musixmatch token (desktop app required): [follow this guide](https://spicetify.app/docs/faq#sometimes-popup-lyrics-andor-lyrics-plus-seem-to-not-work)
+- ~~[Last.fm token](https://www.last.fm/api/authentication)~~ Starting December 1, 2026, Last.fm API keys only work with a Last.fm Pro subscription. The app no longer needs one to find song titles and artists.
+- [LRCLIB](https://lrclib.net) API key (optional): gives a much higher LRCLIB rate limit.
+    - [Register an application](https://lrclib.net/developers)
+    - Select "Server-side"
+    - Put the app ID and API key in `.env` as `LRCLIB_APP_ID` and `LRCLIB_API_KEY`
 
 ### 4. Start the application
 

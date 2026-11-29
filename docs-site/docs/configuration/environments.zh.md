@@ -53,13 +53,27 @@ Docker Compose 文件会通过其中的 `environment:` 部分直接提供一些�
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
 | `MUSIXMATCH_TOKEN` | 空 | 歌词提供商使用的 Musixmatch token。 |
-| `LASTFM_API_KEY` | 空 | Last.fm API key，用于改善标题和艺人信息的推断。 |
+| `LASTFM_API_KEY` | 空 | 可选的 Last.fm API key，作为猜测歌曲名和艺人的额外来源。从 2026 年 12 月 1 日起，只有 Last.fm Pro 用户的 key 才能使用；如果 key 被拒绝，应用会跳过它，其他来源仍会继续工作。 |
 | `LRCLIB_API_URL` | `https://lrclib.net` | LRCLIB 歌词提供商的基础 URL。 |
+| `LRCLIB_APP_ID` | 空 | 已[注册的 LRCLIB 应用](https://lrclib.net/developers)的可选 app ID。可提高 LRCLIB 的速率限制。 |
+| `LRCLIB_API_KEY` | 空 | LRCLIB 服务端应用的可选 API key。可大幅提高速率限制。请妥善保管此密钥。如果 LRCLIB 拒绝该 ID 或 key，应用会记录警告并继续运行，不使用这些凭据。 |
 | `LYRICS_TTML_STORAGE_URL` | `https://lyrics-storage.binimum.org` | 用于为受支持的同步歌词执行可选 TTML 升级的服务 URL。 |
 | `LYRICS_TTML_UPGRADE_TIMEOUT_SECONDS` | `3.0` | 等待 TTML 升级的最长时间。如果超时，原始歌词结果仍然可用。 |
 | `LYRICS_PROVIDER_CUSTOM_PATHS` | 空 | 可选的 Python 文件或目录列表，使用逗号分隔，其中包含自定义歌词提供商模块。应用会扫描目录顶层的 `.py` 文件。 |
 | `LYRICS_PROVIDER_NETEASE_ENABLED` | `true` | 启用 NetEase 歌词提供商。 |
 | `LYRICS_PROVIDER_LRCLIB_ENABLED` | `true` | 启用 LRCLIB 歌词提供商。 |
+
+### 歌曲名和艺人检测 { #song-title-and-artist-detection }
+
+应用会先根据 YouTube 视频标题自行判断歌曲名和艺人。如果不确定（例如无法判断哪一部分是艺人），就会查询在线音乐数据库。这些来源都不需要 API key。
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `METADATA_INFERENCE_ONLINE` | `true` | 无法有把握地从标题中识别信息时，查询在线来源。设为 `false` 后只使用视频标题。 |
+| `METADATA_INFERENCE_BUDGET_SECONDS` | `3.0` | 在线查询的最长耗时。超时后，应用会采用自行判断的结果。 |
+| `METADATA_PROVIDER_DEEZER_ENABLED` | `true` | 使用 Deezer 搜索。 |
+| `METADATA_PROVIDER_LRCLIB_ENABLED` | `true` | 使用 LRCLIB 搜索。还需要启用 `LYRICS_PROVIDER_LRCLIB_ENABLED`。 |
+| `METADATA_PROVIDER_YTMUSIC_ENABLED` | `false` | 使用 YouTube Music 搜索。它依赖非官方 API，可能随时停止工作；即使如此，应用仍会使用其他来源。 |
 
 ### Demucs 和卡拉 OK 处理 { #demucs-and-karaoke-processing }
 

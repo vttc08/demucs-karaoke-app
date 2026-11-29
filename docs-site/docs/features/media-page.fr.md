@@ -69,7 +69,7 @@ Détecter les changements dans le système de fichiers ou les chansons individue
 
     ---
 
-Utilisez LastFM pour déduire automatiquement le titre de piste et l'artiste des titres YouTube.
+Déduisez automatiquement le titre de piste et l'artiste à partir des titres YouTube, avec l'aide de divers fournisseurs de musique en ligne.
 
 -   :material-tune:{ .lg .middle } __Options avancées__
 

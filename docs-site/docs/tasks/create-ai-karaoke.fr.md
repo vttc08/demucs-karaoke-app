@@ -35,7 +35,7 @@ La page de pré-queue offre les options suivantes :
 
 WhisperX nécessite des paroles pour créer le timing karaoké. L'application recherche les fournisseurs de paroles configurés.
 
-- Il utilise d'abord Last.fm pour déduire le titre et l'artiste du titre vidéo. Si le résultat est incorrect, entrez le titre et l'artiste manuellement avant de chercher.
+- Il déduit d'abord le titre et l'artiste du titre vidéo, en consultant divers fournisseurs de musique en ligne en cas de doute. Si le résultat est incorrect, entrez le titre et l'artiste manuellement avant de chercher.
 - Le bouton **Google** ouvre un nouvel onglet et recherche `Artist - Title lyrics`. Copiez le résultat dans l’**éditeur de paroles**.
 - Vous pouvez également importer un fichier de paroles `.lrc` ou `.txt`.
 - Modifier les paroles si nécessaire avant d'ajouter la chanson à la file d'attente du karaoké.
@@ -118,7 +118,7 @@ L'application peut exécuter la séparation vocale et l'alignement des paroles s
 
 1. Ouvrez la page Médias et cliquez sur **Modifier** pour l'élément Médias.
 2. Sur la page **Modifier les détails des médias**, modifier le titre, l'artiste ou les options de traitement du karaoké.
-3. Utilisez **Auto** pour déduire le titre et l'artiste du nom de fichier en utilisant Last.fm.
+3. Utilisez **Auto** pour déduire le titre et l'artiste du nom de fichier.
     - Cela change le nom de la bibliothèque. Activer **Renommer sur le disque** si le nom du fichier doit également changer.
 
 ??? note "Rename on disk"

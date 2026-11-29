@@ -61,3 +61,33 @@ def test_print_compact_mobile_friendly_output(capsys):
     assert "Parsing title: Taylor Swift - Enchanted (Lyric Video)" in output
     assert "Metadata: Enchanted - Taylor Swift" in output
     assert "Source: lastfm" in output
+
+
+@pytest.mark.asyncio
+async def test_infer_batch_forwards_channel_only_when_given():
+    calls = []
+
+    class FakeService:
+        async def infer_song_metadata(self, title: str, artist: str | None = None, **kwargs):
+            calls.append(kwargs)
+            return type("Inferred", (), {"title": title, "artist": artist, "source": "fake"})()
+
+    await cli._infer_batch(FakeService(), ["A"], artist_hint=None)
+    await cli._infer_batch(FakeService(), ["A"], artist_hint=None, channel="Chan")
+    assert calls == [{}, {"channel": "Chan"}]
+
+
+def test_cli_parser_accepts_channel():
+    args = cli.build_parser().parse_args(["--title", "Song", "--channel", "Chan"])
+    assert args.channel == "Chan"
+
+
+def test_explain_rows_adds_parser_confidence_and_reasons(capsys):
+    rows = [{"original": "荷塘月色", "inferred_title": "荷塘月色", "inferred_artist": "凤凰传奇", "source": "regex"}]
+    cli._explain_rows(rows, channel="凤凰传奇 - Topic", artist_hint=None, known_artists=())
+    assert rows[0]["confidence"] == "high"
+    assert "topic-channel" in rows[0]["reasons"]
+    cli._print_compact(rows)
+    output = capsys.readouterr().out
+    assert "Confidence: high" in output
+    assert "Reasons: " in output

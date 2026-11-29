@@ -97,13 +97,13 @@ As a last resort, download the video on your phone with [Seal](https://f-droid.o
 
 Make sure the main karaoke application is up to date. See [Upgrade](../getting-started/backup-and-restore.md#upgrade).
 
-You **must** configure the [Last.fm and Musixmatch API keys](../getting-started/docker.md#3-configure-the-environment) for lyrics functionality.
+Configure the [Musixmatch token](../getting-started/docker.md#3-configure-the-environment) for the best lyrics results.
 
 The application currently searches Musixmatch, LRCLIB, and Netease. If none of these providers contain the lyrics, the application cannot find them.
 
 The [Google lyrics option](../tasks/create-ai-karaoke.md#3-add-lyrics) searches for Artist - Title lyrics. You can copy the results and paste the lyrics into the text box. The lyrics do not need to be synchronized; plain lyrics work as well.
 
-If the application finds incorrect lyrics, Last.fm may have inferred the wrong song title or artist. Enter the correct title and artist, then search again.
+If the application finds incorrect lyrics, it may have guessed the wrong song title or artist from the video title, even after checking the metadata providers. Enter the correct title and artist, then search again. The providers used for this are listed in [Song title and artist detection](../configuration/environments.md#song-title-and-artist-detection).
 
 If none of the built-in providers work and you want to use your own provider, follow the [custom lyrics provider instructions](../configuration/custom-lyrics-provider.md).
 

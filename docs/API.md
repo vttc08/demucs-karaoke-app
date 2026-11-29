@@ -198,6 +198,27 @@ GET /api/search/?q=<query>
 
 ---
 
+### Infer Song Metadata
+```
+GET /api/search/infer?title=<title>&artist=<artist>&channel=<channel>&duration=<seconds>
+```
+
+Parse a noisy YouTube title or filename into title/artist. The local title parser runs first; parses that are not high confidence are checked against online metadata providers (Deezer, LRCLIB, Last.fm when `LASTFM_API_KEY` is set) within a short budget (`METADATA_INFERENCE_BUDGET_SECONDS`, default 3 s).
+
+- `title` (required): raw title or filename stem
+- `artist` (optional): trusted artist hint
+- `channel` (optional): YouTube uploader, evidence only (see [Resolve Lyrics](#resolve-lyrics))
+- `duration` (optional, 0–86400): video length in seconds, evidence only (lets title-only uploads match)
+
+**Response:**
+```json
+{"title": "FRIENDS", "artist": "Marshmello & Anne-Marie", "source": "regex"}
+```
+
+`source` is `regex` when the artist came from the parser, `input` when only the title was normalized (or the artist came from the hint), or the online provider that supplied the match: `deezer`, `lrclib`, `lastfm` or `ytmusic`.
+
+---
+
 ### Add to Queue
 ```
 POST /api/queue/
@@ -317,9 +338,17 @@ Resolve provider lyrics for the add-to-queue modal.
 {
   "title": "Song Title",
   "artist": "Artist Name",
-  "youtube_title": "YouTube Style Title"
+  "youtube_title": "YouTube Style Title",
+  "channel": "YouTube Channel",
+  "duration": 245,
+  "infer": true
 }
 ```
+
+- `artist` is a trusted hint (for example typed by the user).
+- `channel` (optional) is the YouTube uploader. It is used as evidence only and is never returned as the artist unless it is a `"<Artist> - Topic"` channel, matches part of the title, or names a library artist.
+- `duration` (optional, seconds) is the video length, evidence only.
+- `infer: false` skips metadata inference on both the resolved and the not-found paths; the not-found response then echoes the submitted `title`/`artist` with `source: "input"`.
 
 **Response:**
 ```json

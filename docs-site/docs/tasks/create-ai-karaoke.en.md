@@ -35,7 +35,7 @@ The pre-queue page provides the following options:
 
 WhisperX requires lyrics to create karaoke timing. The application searches the configured lyrics providers.
 
-- It first uses Last.fm to infer the title and artist from the video title. If the result is incorrect, enter the title and artist manually before searching.
+- It first works out the title and artist from the video title, checking various online music providers when unsure. If the result is incorrect, enter the title and artist manually before searching.
 - The **Google** button opens a new tab and searches for `Artist - Title lyrics`. Copy the result into the **lyrics editor**.
 - You can also upload an `.lrc` or `.txt` lyrics file.
 - Edit the lyrics as needed before adding the song to the karaoke queue.
@@ -118,7 +118,7 @@ The application can run vocal separation and lyrics alignment on existing media 
 
 1. Open the Media page and click **Edit** for the media item.
 2. On the **Edit Media Details** page, modify the title, artist, or karaoke processing options.
-3. Use **Auto** to infer the title and artist from the filename using Last.fm.
+3. Use **Auto** to infer the title and artist from the filename.
     - This changes the name in the library. Enable **Rename on disk** if the filename should also change.
 
 ??? note "Rename on disk"

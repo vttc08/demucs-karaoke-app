@@ -53,13 +53,27 @@ Le seguenti variabili configurano l'applicazione principale FastAPI.
 | Variabile | Default | Descrizione |
 | --- | --- | --- |
 | `MUSIXMATCH_TOKEN` | vuoto | token Musixmatch utilizzato dal provider di testi. |
-| `LASTFM_API_KEY` | vuoto | Last.fm API chiave utilizzata per migliorare il titolo e l'inferenza dei metadati dell'artista. |
+| `LASTFM_API_KEY` | vuoto | Chiave API Last.fm facoltativa, usata come fonte aggiuntiva per stimare titolo e artista. Dal 1 dicembre 2026, le chiavi funzionano solo con Last.fm Pro; se una chiave viene rifiutata, viene ignorata e le altre fonti continuano a funzionare. |
 | `LRCLIB_API_URL` | `https://lrclib.net` | Base URL per il provider di testi LRCLIB. |
+| `LRCLIB_APP_ID` | vuoto | ID app facoltativo di un'[applicazione LRCLIB registrata](https://lrclib.net/developers). Aumenta il limite di richieste a LRCLIB. |
+| `LRCLIB_API_KEY` | vuoto | Chiave API facoltativa di un'applicazione LRCLIB lato server. Aumenta ulteriormente il limite di richieste. Mantienila segreta. Se LRCLIB rifiuta l'ID o la chiave, l'applicazione registra un avviso e continua senza usarli. |
 | `LYRICS_TTML_STORAGE_URL` | `https://lyrics-storage.binimum.org` | Servizio URL utilizzato per gli aggiornamenti TTML opzionali ai testi sincronizzati supportati. |
 | `LYRICS_TTML_UPGRADE_TIMEOUT_SECONDS` | `3.0` | Tempo massimo di attesa per un aggiornamento TTML. Il risultato del testo originale rimane disponibile se l'aggiornamento scade. |
 | `LYRICS_PROVIDER_CUSTOM_PATHS` | vuoto | Elenco opzionale separato da virgole di file o directory Python contenenti moduli di testo-provider personalizzati. Le directory vengono scansionate per i file `.py` di primo livello. |
 | `LYRICS_PROVIDER_NETEASE_ENABLED` | `true` | Abilita il provider di testi NetEase. |
 | `LYRICS_PROVIDER_LRCLIB_ENABLED` | `true` | Abilita il provider di testi LRCLIB. |
+
+### Rilevamento di titolo e artista { #song-title-and-artist-detection }
+
+Per prima cosa, l'applicazione prova a ricavare autonomamente titolo e artista dal titolo del video YouTube. Se non è sicura, per esempio se non riesce a capire quale parte corrisponde all'artista, consulta database musicali online. Nessuno di questi richiede una chiave API.
+
+| Variabile | Default | Descrizione |
+| --- | --- | --- |
+| `METADATA_INFERENCE_ONLINE` | `true` | Consulta fonti online quando non è possibile ricavare il titolo con sufficiente certezza. Imposta `false` per usare solo il titolo del video. |
+| `METADATA_INFERENCE_BUDGET_SECONDS` | `3.0` | Tempo massimo dedicato alla ricerca online. Allo scadere, l'applicazione usa la propria stima. |
+| `METADATA_PROVIDER_DEEZER_ENABLED` | `true` | Usa la ricerca Deezer. |
+| `METADATA_PROVIDER_LRCLIB_ENABLED` | `true` | Usa la ricerca LRCLIB. Richiede anche `LYRICS_PROVIDER_LRCLIB_ENABLED`. |
+| `METADATA_PROVIDER_YTMUSIC_ENABLED` | `false` | Usa la ricerca YouTube Music. Si basa su un'API non ufficiale che potrebbe smettere di funzionare senza preavviso; in tal caso vengono comunque usate le altre fonti. |
 
 ### Demucs ed elaborazione karaoke {#demucs-and-karaoke-processing}
 
