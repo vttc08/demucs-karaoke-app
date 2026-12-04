@@ -59,9 +59,11 @@ Docker Compose 文件会通过其中的 `environment:` 部分直接提供一些�
 | `LRCLIB_API_KEY` | 空 | LRCLIB 服务端应用的可选 API key。可大幅提高速率限制。请妥善保管此密钥。如果 LRCLIB 拒绝该 ID 或 key，应用会记录警告并继续运行，不使用这些凭据。 |
 | `LYRICS_TTML_STORAGE_URL` | `https://lyrics-storage.binimum.org` | 用于为受支持的同步歌词执行可选 TTML 升级的服务 URL。 |
 | `LYRICS_TTML_UPGRADE_TIMEOUT_SECONDS` | `3.0` | 等待 TTML 升级的最长时间。如果超时，原始歌词结果仍然可用。 |
-| `LYRICS_PROVIDER_CUSTOM_PATHS` | 空 | 可选的 Python 文件或目录列表，使用逗号分隔，其中包含自定义歌词提供商模块。应用会扫描目录顶层的 `.py` 文件。 |
-| `LYRICS_PROVIDER_NETEASE_ENABLED` | `true` | 启用 NetEase 歌词提供商。 |
-| `LYRICS_PROVIDER_LRCLIB_ENABLED` | `true` | 启用 LRCLIB 歌词提供商。 |
+| `LYRICS_PROVIDER_CUSTOM_PATHS` | 空 | 可选的 Python 文件或目录列表，使用逗号分隔，其中包含自定义歌词提供商模块。应用会扫描目录顶层的 `.py` 文件，并在文件更改后重新加载。 |
+| `LYRICS_PROVIDER_PRIMARY` | `musixmatch` | 最先查询的歌词来源。通常在**设置 > 下载 > 歌词来源**中选择。 |
+| `LYRICS_PROVIDER_ORDER` | 空 | 由 `{"name": ..., "enabled": ...}` 条目组成的 JSON 列表，用于指定备用来源的顺序。通常在设置中调整。 |
+| `LYRICS_PROVIDER_NETEASE_ENABLED` | `true` | 启用 NetEase 歌词提供商。设为 `false` 时，即使在来源列表中勾选也会禁用。 |
+| `LYRICS_PROVIDER_LRCLIB_ENABLED` | `true` | 启用 LRCLIB 歌词提供商。设为 `false` 时，即使在来源列表中勾选也会禁用。 |
 
 ### 歌曲名和艺人检测 { #song-title-and-artist-detection }
 

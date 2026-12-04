@@ -58,8 +58,8 @@ Requirements:
 
 ## Order, primary provider, and reloading
 
-- Custom providers appear in **Settings > Downloads > Lyrics Providers** next to the built-in ones (`musixmatch`, `netease`, `lrclib`). There you can reorder them, turn them on or off, and choose the **primary** provider.
-- The primary provider is tried alone first, and any result it returns is used. If it finds nothing, the other enabled providers are tried from top to bottom, 3 at a time. Once a group returns synced lyrics with a score of 100 or more, the remaining providers are skipped, so put your favourite providers near the top.
+- Custom providers appear in **Settings > Downloads > Lyrics Providers** next to the built-in ones (`musixmatch`, `netease`, `lrclib`). Choose the **Default provider** from the dropdown. Under **Backup providers**, enable the others you want to use and set their order.
+- The primary provider is tried alone first, and any result it returns is used. If it finds nothing, the other enabled providers are tried from top to bottom, 3 at a time. Once the best result so far is synced and scores 100 or more, the remaining providers are skipped, so put your favourite providers near the top.
 - If a custom provider's `name` matches a built-in provider (for example `name = "musixmatch"`), it **replaces** that built-in. Use this to patch a broken provider without waiting for an app update.
 - Provider files are reloaded automatically when they change on disk, so edits take effect on the next lyrics lookup without restarting the app.
 
@@ -129,10 +129,12 @@ lyrics result remains usable.
 | `format` | Content | Notes |
 |---|---|---|
 | `ttml` | Raw TTML XML | Every lyric line needs word-level `<span begin end>` timing |
-| `lyricsfile` | Raw [Lyricsfile 1.0](https://github.com/tranxuanthang/lyricsfile/blob/main/SPECIFICATION.md) YAML, as served by LRCLIB | Every line needs `words` with `start_ms` |
+| `lyricsfile` | Raw [Lyricsfile 1.0](https://github.com/tranxuanthang/lyricsfile/blob/main/SPECIFICATION.md) YAML, as served by LRCLIB | Each line and each word in its `words` list needs its own `start_ms` |
 | `auto` | Either of the above | The app detects the format from the content |
 
 Return the raw text and do not convert it yourself. The app checks every alternative when lyrics are looked up. Alternatives with an unknown format or without word-level timing are dropped, and the base lyrics are still used. When the song is saved, word-timed alternatives are converted to the app's JSON lyrics format.
+
+Lyricsfile input is limited to 262,144 characters and 32 nesting levels. Omit YAML aliases and merge keys.
 
 Example returning a Lyricsfile alternative:
 
@@ -167,7 +169,7 @@ class LyricsProvider:
 
 ### Free TTML upgrade by ISRC
 
-If your source knows the recording's ISRC, set `isrc="USUM72403305"` on the `LyricsPayload`. When your result is selected, the app tries to fetch word-timed TTML for that ISRC from `LYRICS_TTML_STORAGE_URL` and offers it as an upgrade. You can also fetch it yourself:
+If your synced lyrics have no word-timed alternative yet and your source knows the recording's ISRC, set `isrc="USUM72403305"` on the `LyricsPayload`. When your result is selected, the app tries to fetch word-timed TTML for that ISRC from `LYRICS_TTML_STORAGE_URL` and offers it as an upgrade. If you fetch it yourself, set `isrc_ttml_attempted=True` on the payload even when the lookup returns `None`. This avoids a second request for the same recording.
 
 ```python
 from services.lyrics_upgrades import fetch_ttml_by_isrc
@@ -217,5 +219,5 @@ class LyricsProvider:
 - `is_synced` of `False` indicate it's a plain text lyrics, while `True` indicates it has timestamps.
 - do not return a `LyricsPayload` with empty lyrics; return `None` instead.
 - do not return an empty or zero score if you want apps to consider your provider as a fallback; use a score of 1 or higher.
-- you can use the highest value of 250 so the application will always prefer your provider over others
+- A score of 250 is the maximum for a fallback match. The default provider can still win first, and later backup providers may never be called.
 

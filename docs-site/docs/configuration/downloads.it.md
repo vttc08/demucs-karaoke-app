@@ -28,11 +28,11 @@ In Docker, imposta `YTDLP_PATH=/data/tools/yt-dlp` e mantieni `/data` su uno sto
 
 Esegue contemporaneamente la ricerca originale e quella per una variante karaoke. Può trovare risultati più pertinenti, ma invia più richieste.
 
-### Provider di testi {#lyrics-providers}
+### Provider dei testi {#lyrics-providers}
 
-Abilitare o disabilitare i provider di testi incorporati:
+L'elenco mostra tutti i provider dei testi, sia quelli integrati (Musixmatch, NetEase, LRCLIB) sia i [provider personalizzati](custom-lyrics-provider.md) che hai installato.
 
-- **Testi NetEase**
-- **Testi LRCLIB**
+- Dal menu a tendina scegli il **Provider predefinito**. L'app lo interroga per primo e, se trova i testi, li usa subito. Per impostazione predefinita è Musixmatch, che richiede `MUSIXMATCH_TOKEN`.
+- Se il provider predefinito non trova nulla, l'app interroga i **Provider di riserva** selezionati dall'alto verso il basso, tre alla volta. Quando trova testi sincronizzati di buona qualità, salta i provider rimanenti. Usa le frecce per portare in cima all'elenco i provider che ritieni più affidabili. Deseleziona un provider se non è disponibile o se preferisci escluderlo.
 
-Disattiva un provider se non è disponibile o se non vuoi usarlo durante la ricerca dei testi.
+Se un provider risponde troppo lentamente o restituisce un errore, l'app lo mette in pausa per 30 secondi. Se gli errori si ripetono, la pausa aumenta fino a 5 minuti. Durante la pausa compare l'indicazione **In pausa** con i secondi rimanenti. L'indicazione **Token richiesto** segnala che il provider non è configurato e che l'app lo salterà.

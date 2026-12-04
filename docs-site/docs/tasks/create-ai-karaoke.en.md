@@ -44,7 +44,7 @@ WhisperX requires lyrics to create karaoke timing. The application searches the 
 
     Some lyrics can be upgraded to word-synchronized lyrics: TTML (Timed Text Markup Language), typically sourced from Apple Music, or an LRCLIB Lyricsfile when the LRCLIB entry has word timing. Both provide precise karaoke timing and skip WhisperX processing.
 
-    If the upgrade fails or returns the wrong lyrics, fall back to the standard lyrics result.
+    Select **Upgrade LRC** in the lyrics editor to use the word timing. Select **Restore LRC** to go back if the lyrics or timing do not match your recording.
 
 ### 4. Process the song
 
@@ -181,7 +181,7 @@ Use [Sherpa+Spleeter](../configuration/karaoke-processing.md#separation-backend)
 - Sherpa+Spleeter runs well on a CPU and is significantly faster than Demucs.
 - Separation quality is not as good as Demucs.
 
-### TTML lyrics upgrade
+### Word-synchronized lyrics upgrades { #ttml-lyrics-upgrade }
 
 There is no easy CPU-only alternative to WhisperX. A typical three-minute song may take one to two minutes to separate. However, some songs have a word-synchronized lyrics upgrade available (TTML, or a Lyricsfile from LRCLIB). These already contain word timing and skip WhisperX processing.
 

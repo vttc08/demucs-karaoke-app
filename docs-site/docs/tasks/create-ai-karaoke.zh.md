@@ -42,9 +42,9 @@ WhisperX 需要歌词才能创建卡拉 OK 时间轴。应用会搜索已配置�
 
 ??? tip "升级 LRC 歌词"
 
-    部分歌词可以升级为 TTML（Timed Text Markup Language，定时文本标记语言），通常来源于 Apple Music。TTML 已经包含逐词同步信息，可以提供更准确的卡拉 OK 时间轴，并跳过 WhisperX 处理。
+    部分歌词可以升级为逐词同步歌词，格式可以是通常来自 Apple Music 的 TTML（定时文本标记语言），也可以是带有逐词时间戳的 LRCLIB Lyricsfile。两种格式都能直接用于卡拉 OK，无需运行 WhisperX 对齐。
 
-    如果升级失败或返回了错误的歌词，请改用标准歌词结果。
+    在歌词编辑器中选择**升级 LRC**即可使用逐词时间戳。如果歌词或时间与录音不符，选择**恢复 LRC**即可切回原歌词。
 
 ### 4. 处理歌曲 { #4-process-the-song }
 
@@ -181,9 +181,9 @@ YouTube 上有大量歌词视频。它们通常不包含逐词同步的歌词，
 - Sherpa+Spleeter 在 CPU 上运行良好，速度明显快于 Demucs。
 - 分离质量不如 Demucs。
 
-### TTML 歌词升级 { #ttml-lyrics-upgrade }
+### 升级为逐词同步歌词 { #ttml-lyrics-upgrade }
 
-WhisperX 没有简单的纯 CPU 替代方案。一首典型的三分钟歌曲可能需要一到两分钟才能完成分离。不过，部分歌曲可以升级到 TTML 歌词。TTML 已包含逐词同步信息，可以跳过 WhisperX 处理。
+WhisperX 没有简单的纯 CPU 替代方案。一首典型的三分钟歌曲可能需要一到两分钟才能完成分离。不过，部分歌曲可以使用 TTML 或 LRCLIB 的 Lyricsfile 升级歌词。两者都带有逐词时间戳，可以跳过 WhisperX 对齐。
 
 TTML 时间轴是官方音乐歌词时间轴，通常与原歌曲发行版本匹配，而不是与某个具体的视频剪辑匹配。如果音乐视频包含片头、片尾或其他剪辑，歌词可能会与视频错开，因此 TTML 不适合这类视频。对于使用原歌曲时间轴的非音乐视频或上传的 MP3 文件，可以使用 TTML；如果视频包含额外或改动的片段，则应使用 WhisperX。
 

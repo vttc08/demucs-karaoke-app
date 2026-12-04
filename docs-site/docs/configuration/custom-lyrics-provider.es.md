@@ -53,6 +53,15 @@ Requisitos:
 - `fetch(...)` recibe los metadatos normalizados de la canción como `inferred_song`.
 - El cargador también pasa sugerencias por palabra clave como `title` y `artist`, por lo que las implementaciones personalizadas deben aceptar `**kwargs` aunque no las usen.
 - Si un proveedor no puede encontrar una coincidencia, debe devolver `None`.
+- Atributo de clase opcional `timeout_seconds`. Define cuánto tiempo espera la aplicación a que termine `fetch(...)`. El valor predeterminado es de 5 segundos. Si el proveedor supera ese límite o genera una excepción, la aplicación lo pone en pausa durante 30 segundos. La duración se duplica con cada fallo consecutivo hasta un máximo de 5 minutos. Durante la pausa no se consulta al proveedor.
+- Método opcional `is_configured()`. Devuelva `False` para que se omita el proveedor, por ejemplo, si falta una clave de API.
+
+## Orden, proveedor principal y recarga { #order-primary-provider-and-reloading }
+
+- Los proveedores personalizados aparecen en **Ajustes > Descargas > Letras Proveedores** junto a los integrados (`musixmatch`, `netease`, `lrclib`). Elija el **Proveedor predeterminado** en el menú desplegable. En **Proveedores de respaldo**, active los demás proveedores que quiera usar y defina su orden.
+- Primero se consulta solo al proveedor principal. Si devuelve un resultado, se usa directamente. Si no encuentra nada, se consulta a los demás proveedores activos de arriba abajo, en grupos de tres. En cuanto el mejor resultado esté sincronizado y tenga una puntuación de 100 o más, se omiten los proveedores restantes. Coloque sus proveedores preferidos al principio de la lista.
+- Si el `name` de un proveedor personalizado coincide con el de uno integrado (por ejemplo, `name = "musixmatch"`), lo **reemplaza**. Así puede corregir un proveedor que ha dejado de funcionar sin esperar a una actualización de la aplicación.
+- Los archivos de proveedores se recargan automáticamente cuando cambian en disco. Los cambios se aplican en la siguiente búsqueda de letras sin reiniciar la aplicación.
 
 ## Entrada de función (`InferredSong`)
 
@@ -77,6 +86,7 @@ Contiene:
 - `provider_score`: puntuación de confianza usada internamente cuando la aplicación compara varias coincidencias alternativas
     - intervalo entre 0 y 250, donde un valor mayor es mejor
 - `provider_details`: metadatos adicionales opcionales para depuración o uso futuro
+- `isrc`: identificador opcional de la grabación (ISRC). Si se indica, la aplicación puede añadir una mejora TTML sincronizada palabra por palabra (véase más abajo)
 - `alternatives`: tupla opcional de valores `LyricsAlternative` cuando el proveedor
   puede ofrecer otra representación del mismo resultado. Las primeras letras o letras base
   siguen siendo la opción predeterminada segura para el procesamiento; la interfaz puede elegir una alternativa TTML
@@ -111,6 +121,59 @@ class LyricsProvider:
 ```
 
 El proveedor integrado Musixmatch usa este contrato para su actualización TTML opcional. Los fallos de actualización se tratan como una alternativa ausente, por lo que el resultado base de letras sigue siendo utilizable.
+
+### Formatos de alternativas compatibles { #supported-alternative-formats }
+
+| `format` | Contenido | Notas |
+|---|---|---|
+| `ttml` | XML TTML sin modificar | Cada línea de la letra necesita marcas `<span begin end>` para sincronizar las palabras |
+| `lyricsfile` | YAML [Lyricsfile 1.0](https://github.com/tranxuanthang/lyricsfile/blob/main/SPECIFICATION.md) tal como lo entrega LRCLIB | Cada línea y cada palabra de su lista `words` necesita su propio `start_ms` |
+| `auto` | Cualquiera de los dos anteriores | La aplicación detecta el formato a partir del contenido |
+
+Devuelva el texto original. La aplicación comprueba todas las alternativas durante la búsqueda de letras. Si el formato es desconocido o faltan las marcas de tiempo por palabra, descarta la alternativa y conserva la letra base. Al guardar la canción, convierte las alternativas sincronizadas palabra por palabra al formato JSON de letras de la aplicación.
+
+La entrada Lyricsfile admite hasta 262 144 caracteres y 32 niveles de anidamiento. Omita los alias y las claves de fusión de YAML.
+
+Ejemplo que devuelve una alternativa Lyricsfile:
+
+```python
+from services.lyrics_types import InferredSong, LyricsAlternative, LyricsPayload
+
+
+class LyricsProvider:
+    name = "my-lrclib-mirror"
+
+    async def fetch(self, inferred_song: InferredSong, **kwargs):
+        row = ...  # your API response
+        alternatives = ()
+        if row.get("lyricsfile"):
+            alternatives = (
+                LyricsAlternative(
+                    lyrics=row["lyricsfile"],  # raw YAML string
+                    format="lyricsfile",
+                    provider=self.name,
+                    is_synced=True,
+                ),
+            )
+        return LyricsPayload(
+            lyrics=row["syncedLyrics"],
+            is_synced=True,
+            provider=self.name,
+            inferred_song=inferred_song,
+            provider_score=120,
+            alternatives=alternatives,
+        )
+```
+
+### Mejora TTML gratuita mediante ISRC { #free-ttml-upgrade-by-isrc }
+
+Si la letra sincronizada aún no tiene una alternativa con marcas de tiempo por palabra y su fuente conoce el ISRC de la grabación, indique `isrc="USUM72403305"` en `LyricsPayload`. Cuando se selecciona el resultado, la aplicación intenta obtener de `LYRICS_TTML_STORAGE_URL` una letra TTML sincronizada palabra por palabra para ese ISRC y la ofrece como mejora. Si consulta el servicio desde su proveedor, establezca `isrc_ttml_attempted=True` en el resultado aunque la búsqueda devuelva `None`. Así se evita una segunda solicitud para la misma grabación.
+
+```python
+from services.lyrics_upgrades import fetch_ttml_by_isrc
+
+ttml = await fetch_ttml_by_isrc("USUM72403305")  # None when unavailable
+```
 
 ## Notas de implementación
 
@@ -154,4 +217,4 @@ class LyricsProvider:
 - `is_synced` en `False` indica que son letras de texto sin formato, mientras que `True` indica que tienen marcas de tiempo.
 - no devuelva un `LyricsPayload` con letras vacías; devuelva `None` en su lugar.
 - no devuelva una puntuación vacía o cero si quiere que las aplicaciones consideren su proveedor como alternativa; use una puntuación de 1 o superior.
-- puede usar el valor máximo de 250 para que la aplicación siempre prefiera su proveedor a los demás.
+- La puntuación máxima de una coincidencia de respaldo es 250. El proveedor predeterminado tiene prioridad y puede que no se llegue a consultar a los proveedores de respaldo que estén más abajo en la lista.

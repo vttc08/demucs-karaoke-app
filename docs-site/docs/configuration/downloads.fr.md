@@ -30,9 +30,9 @@ Recherchez la requête d'origine et une variante de karaoké en même temps. Cel
 
 ### Fournisseurs de paroles { #lyrics-providers }
 
-Activer ou désactiver les fournisseurs de paroles intégrés :
+La liste affiche tous les fournisseurs de paroles intégrés (Musixmatch, NetEase et LRCLIB) ainsi que les [fournisseurs personnalisés](custom-lyrics-provider.md) que vous avez installés.
 
-- **NetEase lyrics**
-- **LRCLIB paroles**
+- **Fournisseur par défaut**. Choisissez-le dans la liste déroulante. L’application l’interroge en premier et utilise directement les paroles qu’il trouve. Par défaut, il s’agit de Musixmatch, qui nécessite `MUSIXMATCH_TOKEN`.
+- **Fournisseurs de secours**. Si le fournisseur par défaut ne trouve rien, l’application interroge les fournisseurs cochés de haut en bas, par groupes de trois. Dès qu’un groupe trouve de bonnes paroles synchronisées, l’application ignore les groupes suivants. Utilisez les flèches pour placer les fournisseurs auxquels vous faites le plus confiance en haut de la liste. Décochez un fournisseur s’il est indisponible ou si vous souhaitez l’ignorer.
 
-Désactivez un fournisseur lorsqu'il n'est pas disponible ou lorsque vous ne souhaitez pas qu'il soit utilisé lors des recherches de paroles.
+Lorsqu’un fournisseur est trop lent ou échoue, l’application le met en pause pendant 30 secondes. En cas d’échecs répétés, cette durée augmente jusqu’à 5 minutes. La mention **En pause** indique le temps restant. La mention **Jeton requis** indique que le fournisseur doit être configuré avant de pouvoir être interrogé.
