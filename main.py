@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 from middleware import QueueRequestBodyLimitMiddleware
+from static_files import RevalidatingStaticFiles
 from database import SessionLocal, init_db
 from config import settings
 
@@ -120,7 +121,7 @@ def create_app() -> FastAPI:
     docs_assets_dir = docs_dir / "assets"
 
     # Mount static files and include all route groups under the same public prefix.
-    created_app.mount(f"{base_path}/static", StaticFiles(directory="static"), name="static")
+    created_app.mount(f"{base_path}/static", RevalidatingStaticFiles(directory="static"), name="static")
 
     if docs_assets_dir.exists():
         created_app.mount("/assets", StaticFiles(directory=docs_assets_dir), name="docs-assets")
