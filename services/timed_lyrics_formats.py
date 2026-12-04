@@ -71,15 +71,18 @@ def get_format(name: Optional[str]) -> Optional[TimedLyricsFormat]:
 
 def detect_format(text: str) -> Optional[TimedLyricsFormat]:
     """Sniff the format of raw text; None when it is not a timed transport format."""
-    for fmt in TIMED_FORMATS:
-        if fmt.is_valid(text):
-            return fmt
+    if text.lstrip().startswith("<"):
+        return TTML if TTML.is_valid(text) else None
+    if "version" in text and "metadata" in text and LYRICSFILE.is_valid(text):
+        return LYRICSFILE
     return None
 
 
 def resolve_format(text: str, requested_format: Optional[str]) -> Optional[TimedLyricsFormat]:
     """Use the declared format when it is registered, otherwise sniff the content."""
-    return get_format(requested_format) or detect_format(text)
+    if (requested_format or "").strip().lower() in {"", "auto"}:
+        return detect_format(text)
+    return get_format(requested_format)
 
 
 def to_canonical_json(text: str, requested_format: Optional[str]) -> Optional[str]:

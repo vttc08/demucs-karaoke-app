@@ -12,6 +12,8 @@ from typing import Any
 
 import yaml
 
+from models import MAX_INLINE_LYRICS_CHARS
+
 SUPPORTED_VERSION = "1.0"
 
 
@@ -19,14 +21,36 @@ class LyricsfileParseError(ValueError):
     """Raised when a Lyricsfile document cannot be parsed into lyric cues."""
 
 
+class _LyricsfileLoader(yaml.SafeLoader):
+    depth = 0
+
+    def compose_node(self, parent, index):
+        if self.check_event(yaml.AliasEvent):
+            raise LyricsfileParseError("Lyricsfile cannot contain YAML aliases")
+        if self.depth >= 32:
+            raise LyricsfileParseError("Lyricsfile nesting exceeds 32 levels")
+        self.depth += 1
+        try:
+            node = super().compose_node(parent, index)
+        finally:
+            self.depth -= 1
+        if node.tag == "tag:yaml.org,2002:merge":
+            raise LyricsfileParseError("Lyricsfile cannot contain YAML merge keys")
+        return node
+
+
 def load_lyricsfile(text: str) -> dict[str, Any]:
     """Safely load and structurally validate a Lyricsfile document."""
+    if len(text or "") > MAX_INLINE_LYRICS_CHARS:
+        raise LyricsfileParseError("Lyricsfile exceeds the inline lyrics size limit")
     value = str(text or "").strip()
     if not value:
         raise LyricsfileParseError("Lyricsfile is empty")
     try:
-        document = yaml.safe_load(value)
-    except yaml.YAMLError as exc:
+        document = yaml.load(value, Loader=_LyricsfileLoader)
+    except LyricsfileParseError:
+        raise
+    except (yaml.YAMLError, ValueError, OverflowError) as exc:
         raise LyricsfileParseError(f"Lyricsfile is not valid YAML: {exc}") from exc
     if not isinstance(document, dict):
         raise LyricsfileParseError("Lyricsfile top level must be a mapping")

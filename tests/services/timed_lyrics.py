@@ -229,3 +229,27 @@ def test_queue_sidecar_normalizes_lyricsfile_to_canonical_json():
     assert json.loads(text)["segments"][0]["words"][0]["word"] == "Hello"
     # Non-timed formats pass through untouched.
     assert QueueService._normalize_lyrics_for_storage("[00:01.00]Hi", "lrc") == ("[00:01.00]Hi", "lrc")
+
+
+@pytest.mark.parametrize("fmt", ["json", "lrc", "txt"])
+def test_declared_lyrics_formats_skip_yaml(monkeypatch, fmt):
+    def unexpected_parse(*args, **kwargs):
+        pytest.fail("explicit lyrics format reached YAML parser")
+
+    monkeypatch.setattr(lyricsfile_parser.yaml, "load", unexpected_parse)
+    assert timed_lyrics_formats.to_canonical_json(LYRICSFILE_SAMPLE, fmt) is None
+
+
+@pytest.mark.parametrize("extra", [
+    "meta_copy: *metadata",
+    "extra: {<<: {title: Example}}",
+    "extra: " + "[" * 40 + "]" * 40,
+    "extra: " + "a" * (256 * 1024),
+], ids=["alias", "merge", "depth", "size"])
+def test_lyricsfile_rejects_unsupported_yaml(extra):
+    source = LYRICSFILE_SAMPLE.replace("metadata:", "metadata: &metadata") + extra
+    with pytest.raises(lyricsfile_parser.LyricsfileParseError):
+        lyricsfile_parser.load_lyricsfile(source)
+    assert timed_lyrics_formats.validate_alternatives((
+        LyricsAlternative(lyrics=source, format="lyricsfile", provider="lrclib", is_synced=True),
+    )) == ()
