@@ -48,7 +48,7 @@ from services.media_trim_service import (
 from services.processing_task_service import processing_task_service, task_execution_coordinator
 from services.queue_service import QueueService
 from services.runtime_settings_service import RuntimeSettingsService
-from services.ttml_parser import TTMLParseError, is_valid_xml, parse_ttml_to_whisperx_segments
+from services import timed_lyrics_formats
 from services.websocket_manager import manager
 
 logger = logging.getLogger(__name__)
@@ -258,21 +258,21 @@ def _normalize_inline_lyrics_upload(
 ) -> tuple[str | None, str | None, bool]:
     text = (lyrics_text or "").strip()
     normalized_format = (lyrics_format or "").strip().lower() or None
-    if normalized_format not in (None, "lrc", "txt", "json", "ttml", "xml"):
-        raise HTTPException(status_code=400, detail="lyrics_format must be 'lrc', 'txt', 'json', 'ttml', or 'xml'")
+    if normalized_format not in (None, "lrc", "txt", "json", *timed_lyrics_formats.ACCEPTED_FORMAT_NAMES):
+        raise HTTPException(
+            status_code=400,
+            detail="lyrics_format must be 'lrc', 'txt', 'json', 'ttml', 'xml', or 'lyricsfile'",
+        )
 
-    if text and (normalized_format in {"ttml", "xml"} or is_valid_xml(text)):
-        if not is_valid_xml(text):
-            raise HTTPException(status_code=400, detail="TTML lyrics must be valid XML")
+    if text:
         try:
-            segments = parse_ttml_to_whisperx_segments(text)
-        except TTMLParseError as exc:
+            canonical = timed_lyrics_formats.to_canonical_json(text, normalized_format)
+        except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        if not segments:
-            raise HTTPException(status_code=400, detail="TTML lyrics did not contain any timed lyric cues")
-        lyrics_text = json.dumps({"segments": segments}, ensure_ascii=False, indent=2)
-        normalized_format = "json"
-        align_lyrics = False
+        if canonical is not None:
+            lyrics_text = canonical
+            normalized_format = "json"
+            align_lyrics = False
 
     return lyrics_text, normalized_format, align_lyrics
 

@@ -13,7 +13,7 @@ from config import settings
 from services.media_naming import build_media_stem
 from services.media_thumbnail_service import MediaThumbnailService
 from services.task_stream_service import task_stream_manager
-from services.ttml_parser import TTMLParseError, is_valid_xml, parse_ttml_to_whisperx_segments
+from services import timed_lyrics_formats
 
 logger = logging.getLogger(__name__)
 _AUDIO_SUFFIXES = {".mp3", ".wav", ".m4a", ".flac", ".aac", ".ogg", ".opus", ".webm"}
@@ -123,10 +123,11 @@ class QueueService:
                 media_item,
                 item.lyrics_text,
                 lyrics_format=item.lyrics_format,
-                # TTML upgrades are already timed and must be durable beside
-                # the media, just like WhisperX's final JSON sidecar. LRC/TXT
-                # remain cache inputs until alignment produces its media JSON.
-                storage="media" if lyrics_format in {"ttml", "xml"} else "cache",
+                # Word-timed upgrades (TTML, Lyricsfile) are already timed and
+                # must be durable beside the media, just like WhisperX's final
+                # JSON sidecar. LRC/TXT remain cache inputs until alignment
+                # produces its media JSON.
+                storage="media" if timed_lyrics_formats.get_format(lyrics_format) else "cache",
             )
 
         normalized_requester_id = self._normalize_optional_metadata(requester_id)
@@ -570,27 +571,19 @@ class QueueService:
         lyrics_text: str,
         requested_format: str | None,
     ) -> tuple[str, str | None]:
-        """Convert TTML input into the canonical JSON sidecar representation.
+        """Convert word-timed input (TTML, Lyricsfile) into canonical JSON sidecars.
 
-        TTML is an accepted input/transport format for the lyrics editor, but it
-        is not a durable sidecar format. Persisting the parsed segments as JSON
-        keeps media scans and all downstream timed-lyrics consumers on the same
-        canonical format, regardless of whether WhisperX produced the payload.
+        Timed transport formats are accepted from the lyrics editor and
+        providers, but they are not durable sidecar formats. Persisting the
+        parsed segments as JSON keeps media scans and all downstream
+        timed-lyrics consumers on the same canonical format, regardless of
+        whether WhisperX produced the payload.
         """
         normalized_format = (requested_format or "").strip().lower() or None
-        if normalized_format not in {"ttml", "xml"} and not is_valid_xml(lyrics_text):
+        canonical = timed_lyrics_formats.to_canonical_json(lyrics_text, normalized_format)
+        if canonical is None:
             return lyrics_text, normalized_format
-
-        if not is_valid_xml(lyrics_text):
-            raise ValueError("TTML lyrics must be valid XML")
-        try:
-            segments = parse_ttml_to_whisperx_segments(lyrics_text)
-        except TTMLParseError as exc:
-            raise ValueError(str(exc)) from exc
-        if not segments:
-            raise ValueError("TTML lyrics did not contain any timed lyric cues")
-
-        return json.dumps({"segments": segments}, ensure_ascii=False, indent=2), "json"
+        return canonical, "json"
 
     @staticmethod
     def _allocate_media_stem(

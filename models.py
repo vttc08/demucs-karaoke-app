@@ -247,7 +247,7 @@ class QueueItemCreate(BaseModel):
     lyrics_text: Optional[str] = Field(
         default=None, max_length=MAX_INLINE_LYRICS_CHARS
     )
-    lyrics_format: Optional[Literal["lrc", "txt", "json", "ttml"]] = None
+    lyrics_format: Optional[Literal["lrc", "txt", "json", "ttml", "lyricsfile"]] = None
     align_lyrics: bool = False
     whisperx_align_language_override: Optional[str] = None
     process_lyrics_lines: bool = False
@@ -307,7 +307,7 @@ class LyricsAlternativeResponse(BaseModel):
     """An alternate lyrics representation available to the editor."""
 
     lyrics: str
-    format: Literal["lrc", "txt", "json", "ttml"]
+    format: Literal["lrc", "txt", "json", "ttml", "lyricsfile"]
     provider: str
     is_synced: bool = False
 
@@ -321,7 +321,7 @@ class LyricsResolveResponse(BaseModel):
     source: str
     provider: Optional[str] = None
     lyrics: Optional[str] = None
-    lyrics_format: Optional[Literal["lrc", "txt", "json", "ttml"]] = None
+    lyrics_format: Optional[Literal["lrc", "txt", "json", "ttml", "lyricsfile"]] = None
     is_synced: bool = False
     alternatives: list[LyricsAlternativeResponse] = Field(default_factory=list)
     detail: Optional[str] = None
@@ -646,7 +646,7 @@ class DemucsRequest(BaseModel):
 
     audio_path: str
     lyrics_text: Optional[str] = None
-    lyrics_format: Optional[Literal["lrc", "txt", "json", "ttml"]] = None
+    lyrics_format: Optional[Literal["lrc", "txt", "json", "ttml", "lyricsfile"]] = None
     transcription_model: str = "tiny"
     align_language: Optional[str] = None
     detect_language: bool = False

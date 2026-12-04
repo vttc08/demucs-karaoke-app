@@ -9,6 +9,7 @@ from config import settings
 from services import lyrics_types as ls_module
 from services.lrclib_client import LrclibClient, lrclib_client
 from services.lyrics_providers.netease import _NETEASE_CJK_RE
+from services.lyricsfile_parser import has_word_level_timing as lyricsfile_has_word_timing
 from services.rate_limit import ProviderError
 
 logger = logging.getLogger(__name__)
@@ -76,6 +77,7 @@ class LRCLibLyricsProvider:
                 inferred_song=inferred_song,
                 provider_score=best_score,
                 provider_details=details,
+                alternatives=self._lyricsfile_alternatives(best_entry),
             )
 
         plain = best_entry.get("plainLyrics")
@@ -90,6 +92,27 @@ class LRCLibLyricsProvider:
             )
 
         return None
+
+    def _lyricsfile_alternatives(self, entry: dict) -> tuple[ls_module.LyricsAlternative, ...]:
+        """Offer LRCLIB's word-synced Lyricsfile (YAML) as an upgrade.
+
+        Search rows already carry ``lyricsfile``; ``hasWordSync`` marks the ones
+        with ``lines[].words``. No extra request is made.
+        """
+        lyricsfile = entry.get("lyricsfile")
+        if not entry.get("hasWordSync") or not isinstance(lyricsfile, str) or not lyricsfile.strip():
+            return ()
+        if not lyricsfile_has_word_timing(lyricsfile):
+            logger.info("LRCLib lyricsfile has no usable word timing lrclib_id=%s", entry.get("id"))
+            return ()
+        return (
+            ls_module.LyricsAlternative(
+                lyrics=lyricsfile.strip(),
+                format="lyricsfile",
+                provider=self.name,
+                is_synced=True,
+            ),
+        )
 
     @staticmethod
     def _build_queries(inferred_song: ls_module.InferredSong) -> list[str]:

@@ -24,3 +24,4 @@ from tests.services.rate_limit import *  # noqa: F401,F403
 from tests.services.metadata_gate import *  # noqa: F401,F403
 from tests.services.metadata_resolver import *  # noqa: F401,F403
 from tests.services.metadata_providers import *  # noqa: F401,F403
+from tests.services.timed_lyrics import *  # noqa: F401,F403
