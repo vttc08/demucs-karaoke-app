@@ -12,6 +12,7 @@
 !main.py
 !middleware.py
 !models.py
+!static_files.py
 !adapters/
 !adapters/**
 !demucs_svc/
