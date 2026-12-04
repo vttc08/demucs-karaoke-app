@@ -568,7 +568,7 @@ function queueConfigLyricsCanAlign() {
         return false;
     }
     const format = inferQueueConfigLyricsFormat();
-    return format !== 'json' && format !== 'ttml';
+    return format !== 'json' && !LyricsManager.isWordSyncedFormat(format);
 }
 
 function syncQueueConfigAlignControls() {
@@ -578,7 +578,7 @@ function syncQueueConfigAlignControls() {
     const lyricsState = lyricsManager?.state.lyricsState || 'idle';
     const canAlign = queueConfigLyricsCanAlign();
 
-    if (!lyricsEnabled || !demucsHealth.healthy || lyricsFormat === 'json' || lyricsFormat === 'ttml') {
+    if (!lyricsEnabled || !demucsHealth.healthy || lyricsFormat === 'json' || LyricsManager.isWordSyncedFormat(lyricsFormat)) {
         if (!modalConfigInitializing) {
             modalAlignLyricsEnabled = false;
             modalAlignLyricsAutoEnabled = false;
@@ -611,7 +611,7 @@ function syncQueueConfigAlignControls() {
             queueConfigAlignDetail.textContent = t('lyrics.align_demucs_unavailable');
         } else if (lyricsFormat === 'json') {
             queueConfigAlignDetail.textContent = t('lyrics.align_json_unsupported');
-        } else if (lyricsFormat === 'ttml') {
+        } else if (LyricsManager.isWordSyncedFormat(lyricsFormat)) {
             queueConfigAlignDetail.textContent = t('lyrics.align_xml_skipped');
         } else if (!lyricsText) {
             queueConfigAlignDetail.textContent = t('lyrics.align_requires_text');
@@ -646,7 +646,7 @@ function syncQueueConfigAlignControls() {
             queueConfigLineProcessingDetail.textContent = t('lyrics.align_demucs_unavailable');
         } else if (lyricsFormat === 'json') {
             queueConfigLineProcessingDetail.textContent = t('queue.process_lyrics_lines_json_unsupported');
-        } else if (lyricsFormat === 'ttml') {
+        } else if (LyricsManager.isWordSyncedFormat(lyricsFormat)) {
             queueConfigLineProcessingDetail.textContent = t('lyrics.align_xml_skipped');
         } else if (!lyricsText) {
             queueConfigLineProcessingDetail.textContent = t('lyrics.align_requires_text');
@@ -1353,7 +1353,7 @@ async function submitQueueItem(selection, buttonElement, options = {}) {
     
     const lyricsText = lyricsEnabled ? lyricsManager.getSubmissionText() : '';
     const lyricsFormat = lyricsText ? LyricsManager.inferFormat(lyricsText) : null;
-    const alignLyrics = Boolean(lyricsEnabled && modalAlignLyricsEnabled && lyricsText && lyricsFormat !== 'json' && lyricsFormat !== 'ttml');
+    const alignLyrics = Boolean(lyricsEnabled && modalAlignLyricsEnabled && lyricsText && lyricsFormat !== 'json' && !LyricsManager.isWordSyncedFormat(lyricsFormat));
     const processLyricsLines = Boolean(alignLyrics && modalProcessLyricsLinesEnabled);
     const whisperxAlignLanguageOverride = alignLyrics
         ? normalizeWhisperxLanguageCode(queueConfigLyricsLanguageInput?.value)

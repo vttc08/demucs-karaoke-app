@@ -153,8 +153,13 @@ class LyricsUIAdapter {
     if (this.elements.downgradeBtn) {
       const handler = (e) => {
         e.preventDefault();
-        const targetFormat = this.manager.getState().format === 'ttml' ? 'lrc' : 'ttml';
-        this.manager.selectAlternative(targetFormat);
+        const state = this.manager.getState();
+        const targetFormat = LyricsManager.isWordSyncedFormat(state.format)
+          ? 'lrc'
+          : state.alternatives?.find((alternative) => LyricsManager.isWordSyncedFormat(alternative?.format))?.format;
+        if (targetFormat) {
+          this.manager.selectAlternative(targetFormat);
+        }
       };
       this.elements.downgradeBtn.addEventListener('click', handler);
       this.eventListeners.push({ element: this.elements.downgradeBtn, event: 'click', handler });
@@ -307,9 +312,9 @@ class LyricsUIAdapter {
 
   updateUpgradeButton(state) {
     if (!this.elements.downgradeBtn) return;
-    const hasTtml = Boolean(state.alternatives?.some((alternative) => alternative?.format === 'ttml'));
+    const hasTtml = Boolean(state.alternatives?.some((alternative) => LyricsManager.isWordSyncedFormat(alternative?.format)));
     const hasLrc = Boolean(state.alternatives?.some((alternative) => alternative?.format === 'lrc'));
-    const isTtml = state.format === 'ttml';
+    const isTtml = LyricsManager.isWordSyncedFormat(state.format);
     const canToggle = Boolean(state.lyricsEnabled && hasTtml && (isTtml ? hasLrc : state.format === 'lrc'));
     this.elements.downgradeBtn.classList.toggle('hidden', !canToggle);
     this.elements.downgradeBtn.disabled = !canToggle;
@@ -389,7 +394,7 @@ class LyricsUIAdapter {
       state.lyricsEnabled &&
       state.alignLyricsRequested &&
       state.format !== 'json' &&
-      state.format !== 'ttml'
+      !LyricsManager.isWordSyncedFormat(state.format)
     );
     const processEnabled = Boolean(state.processLyricsLines);
 
@@ -429,7 +434,7 @@ class LyricsUIAdapter {
     if (this.elements.processLinesDetail) {
       if (!enabled && state.format === 'json') {
         this.elements.processLinesDetail.textContent = this.t('queue.process_lyrics_lines_json_unsupported');
-      } else if (!enabled && state.format === 'ttml') {
+      } else if (!enabled && LyricsManager.isWordSyncedFormat(state.format)) {
         this.elements.processLinesDetail.textContent = this.t('lyrics.align_xml_skipped');
       } else {
         this.elements.processLinesDetail.textContent = this.t('queue.process_lyrics_lines_detail');

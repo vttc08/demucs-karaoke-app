@@ -142,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const state = lyricsManager.getState();
         const hasText = Boolean((state.text || '').trim());
         const jsonLyrics = state.format === 'json';
-        const ttmlLyrics = state.format === 'ttml';
+        const ttmlLyrics = LyricsManager.isWordSyncedFormat(state.format);
         const canAlign = Boolean(state.lyricsEnabled && hasText && !jsonLyrics && !ttmlLyrics && demucsHealth.healthy);
         const alignRequested = Boolean(state.alignLyricsRequested);
         if (!canAlign && alignRequested) {
