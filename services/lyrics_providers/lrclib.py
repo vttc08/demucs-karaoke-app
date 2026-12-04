@@ -23,6 +23,8 @@ class LRCLibLyricsProvider:
     """LRCLib-backed lyrics fetch provider."""
 
     name = "lrclib"
+    # Resolver budget: up to three searches, each waiting up to 2s for a rate-limit token.
+    timeout_seconds = 30.0
 
     def __init__(self, base_url: Optional[str] = None, client: Optional[LrclibClient] = None):
         self.base_url = (base_url or settings.lrclib_api_url).rstrip("/")

@@ -32,6 +32,8 @@ class MusixmatchLyricsProvider:
     """Musixmatch-backed lyrics fetch provider."""
 
     name = "musixmatch"
+    # Resolver budget: one 10s macro call, plus a token refresh, a retry and the TTML upgrade.
+    timeout_seconds = 40.0
     _cached_mobile_token: Optional[str] = None
     _cached_mobile_token_source: Optional[str] = None
 
@@ -151,6 +153,10 @@ class MusixmatchLyricsProvider:
                 provider_score=70.0,
             )
         return None
+
+    def is_configured(self) -> bool:
+        """Musixmatch needs a user token; without one it is skipped entirely."""
+        return bool(self.token)
 
     def _active_token(self) -> str:
         provider_type = type(self)

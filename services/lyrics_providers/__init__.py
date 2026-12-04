@@ -29,7 +29,20 @@ from services.lyrics_providers.netease import (  # noqa: F401 - re-exported for 
     _NeteaseSongCandidate,
 )
 
+
+
+def builtin_lyrics_providers() -> list[ls_module.LyricsProvider]:
+    """Fresh instances of every built-in provider (they read settings on init).
+
+    Enabled state, order and the primary provider come from
+    ``services.lyrics_provider_config``; providers only report whether they
+    are configured (e.g. Musixmatch needs a token).
+    """
+    return [MusixmatchLyricsProvider(), NeteaseLyricsProvider(), LRCLibLyricsProvider()]
+
+
 __all__ = [
+    "builtin_lyrics_providers",
     "ls_module",
     "LRCLibLyricsProvider",
     "MusixmatchLyricsProvider",

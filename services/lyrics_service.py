@@ -1,7 +1,6 @@
 """Lyrics orchestration and cue parsing."""
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 import math
@@ -12,11 +11,19 @@ from typing import Any, Optional
 from config import settings
 from services.lyrics_inference import YouTubeTitleInferrer
 from services.lyrics_provider_loader import load_custom_lyrics_providers
+from services.lyrics_provider_config import (
+    DEFAULT_PRIMARY_PROVIDER,
+    ProviderPlan,
+    ProviderPlanEntry,
+    build_provider_plan,
+)
 from services.lyrics_providers import (
     LRCLibLyricsProvider,
     MusixmatchLyricsProvider,
     NeteaseLyricsProvider,
+    builtin_lyrics_providers,
 )
+from services.lyrics_resolver import LyricsResolver, provider_health, provider_timeout, score_payload
 from services.lyrics_types import (
     InferredSong,
     LyricsPayload,
@@ -43,8 +50,7 @@ class LyricsService:
             lastfm_api_key=settings.lastfm_api_key
         )
         self._uses_runtime_provider_settings = providers is None
-        self._custom_provider_paths: str = ""
-        self._custom_providers_cache: list[LyricsProvider] = []
+        self._resolver = LyricsResolver(normalize=self._normalize_provider_result)
         if providers is not None:
             self.providers = providers
             return
@@ -63,19 +69,51 @@ class LyricsService:
         return default_providers
 
     def _get_custom_providers(self) -> list[LyricsProvider]:
+        """Load custom providers; the loader re-imports files whose mtime changed."""
         custom_paths = settings.lyrics_provider_custom_paths.strip()
         if not custom_paths:
-            self._custom_provider_paths = ""
-            self._custom_providers_cache = []
             return []
+        return load_custom_lyrics_providers(custom_paths)
 
-        if custom_paths == self._custom_provider_paths:
-            return self._custom_providers_cache
+    def build_provider_plan(self) -> ProviderPlan:
+        """Providers for the next lookup: runtime settings, or the injected list."""
+        if not self._uses_runtime_provider_settings:
+            entries = [
+                ProviderPlanEntry(
+                    provider=provider,
+                    name=provider.name,
+                    is_custom=False,
+                    enabled=True,
+                    configured=True,
+                )
+                for provider in self.providers
+            ]
+            primary = next((entry for entry in entries if entry.name == DEFAULT_PRIMARY_PROVIDER), None)
+            return ProviderPlan(entries=entries, primary=primary)
 
-        providers = load_custom_lyrics_providers(custom_paths)
-        self._custom_provider_paths = custom_paths
-        self._custom_providers_cache = providers
-        return providers
+        plan = build_provider_plan(builtin_lyrics_providers(), self._get_custom_providers())
+        self.providers = [entry.provider for entry in plan.entries if entry.active]
+        return plan
+
+    def describe_providers(self) -> list[dict[str, object]]:
+        """Provider list for the admin UI, in effective order with live status."""
+        plan = self.build_provider_plan()
+        rows: list[dict[str, object]] = []
+        for entry in plan.entries:
+            health = provider_health(entry.name)
+            rows.append(
+                {
+                    "name": entry.name,
+                    "kind": "custom" if entry.is_custom else "builtin",
+                    "enabled": entry.enabled,
+                    "configured": entry.configured,
+                    "primary": entry is plan.primary,
+                    "timeout_seconds": provider_timeout(entry.provider),
+                    "cooldown_seconds": round(health.cooldown_remaining(), 1),
+                    "last_error": health.last_error_kind,
+                }
+            )
+        return rows
 
     async def infer_song_metadata(
         self,
@@ -148,118 +186,20 @@ class LyricsService:
             inferred_song = InferredSong(title=lookup_title, artist=artist, source="input")
         if not inferred_song.title:
             return None, inferred_song
-        if self._uses_runtime_provider_settings:
-            self.providers = self._build_default_providers()
-        debug_query = self._build_debug_query(inferred_song)
-
-        musixmatch_providers = [provider for provider in self.providers if provider.name == "musixmatch"]
-        fallback_providers = [provider for provider in self.providers if provider.name != "musixmatch"]
-
-        for provider in musixmatch_providers:
-            logger.debug("Searching provider=%s with query=%r", provider.name, debug_query)
-            payload = await provider.fetch(
-                inferred_song,
-                title=inferred_song.title,
-                artist=inferred_song.artist,
+        plan = self.build_provider_plan()
+        payload, _trace = await self._resolver.resolve(inferred_song, plan)
+        if payload is not None:
+            logger.info(
+                "Lyrics resolved provider=%s score=%s source=%s title=%r artist=%r synced=%s alternatives=%s",
+                payload.provider,
+                score_payload(payload),
+                inferred_song.source,
+                inferred_song.title,
+                inferred_song.artist,
+                payload.is_synced,
+                [alternative.format for alternative in payload.alternatives],
             )
-            if payload:
-                logger.debug(
-                    "Found lyrics provider=%s synced=%s title=%r artist=%r",
-                    payload.provider,
-                    payload.is_synced,
-                    payload.inferred_song.title,
-                    payload.inferred_song.artist,
-                )
-                logger.info(
-                    "Lyrics resolved provider=%s score=%s source=%s title=%r artist=%r synced=%s",
-                    payload.provider,
-                    self._score_payload(payload),
-                    inferred_song.source,
-                    inferred_song.title,
-                    inferred_song.artist,
-                    payload.is_synced,
-                    )
-                return payload, inferred_song
-            logger.debug("Provider %s lyrics not found query=%r", provider.name, debug_query)
-
-        custom_providers = self._get_custom_providers() if self._uses_runtime_provider_settings else []
-        fallback_entries = [(provider, False) for provider in fallback_providers]
-        fallback_entries.extend((provider, True) for provider in custom_providers)
-        if fallback_entries:
-            async def _fetch_provider(provider: LyricsProvider, is_custom: bool):
-                logger.debug(
-                    "Searching provider=%s custom=%s with query=%r",
-                    provider.name,
-                    is_custom,
-                    debug_query,
-                )
-                try:
-                    result = await provider.fetch(
-                        inferred_song,
-                        title=inferred_song.title,
-                        artist=inferred_song.artist,
-                    )
-                    return provider, is_custom, result
-                except Exception as exc:  # pragma: no cover - defensive logging
-                    return provider, is_custom, exc
-
-            results = await asyncio.gather(
-                *(_fetch_provider(provider, is_custom) for provider, is_custom in fallback_entries)
-            )
-            payloads: list[tuple[LyricsProvider, bool, LyricsPayload]] = []
-            for provider, is_custom, result in results:
-                if isinstance(result, Exception):
-                    logger.error(
-                        "Lyrics provider raised provider=%s custom=%s title=%r artist=%r",
-                        provider.name,
-                        is_custom,
-                        inferred_song.title,
-                        inferred_song.artist,
-                        exc_info=(type(result), result, result.__traceback__),
-                    )
-                    continue
-                normalized_payload = self._normalize_provider_result(
-                    provider=provider,
-                    inferred_song=inferred_song,
-                    result=result,
-                )
-                if normalized_payload:
-                    payloads.append((provider, is_custom, normalized_payload))
-                else:
-                    logger.debug(
-                        "Provider %s lyrics not found query=%r custom=%s",
-                        provider.name,
-                        debug_query,
-                        is_custom,
-                    )
-
-            if payloads:
-                _best_provider, best_is_custom, best_payload = max(
-                    payloads,
-                    key=lambda item: (
-                        self._score_payload(item[2]),
-                        0 if item[1] else 1,
-                    ),
-                )
-                logger.debug(
-                    "Found lyrics provider=%s synced=%s title=%r artist=%r custom=%s",
-                    best_payload.provider,
-                    best_payload.is_synced,
-                    best_payload.inferred_song.title,
-                    best_payload.inferred_song.artist,
-                    best_is_custom,
-                )
-                logger.info(
-                    "Lyrics resolved provider=%s score=%s source=%s title=%r artist=%r synced=%s custom=%s",
-                    best_payload.provider,
-                    self._score_payload(best_payload),
-                    inferred_song.source,
-                    inferred_song.title,
-                    inferred_song.artist,
-                    best_payload.is_synced,
-                    best_is_custom,
-                )
-                return best_payload, inferred_song
+            return payload, inferred_song
 
         logger.info(
             "Lyrics not found title=%r artist=%r inferred_source=%s",
@@ -267,7 +207,7 @@ class LyricsService:
             inferred_song.artist,
             inferred_song.source,
         )
-        logger.debug("Provider lookup exhausted lyrics not found query=%r", debug_query)
+        logger.debug("Provider lookup exhausted lyrics not found query=%r", self._build_debug_query(inferred_song))
         return None, inferred_song
 
     async def fetch_lyrics(
@@ -298,13 +238,7 @@ class LyricsService:
 
     @staticmethod
     def _score_payload(payload: LyricsPayload) -> float:
-        if payload.provider_score is not None:
-            return float(payload.provider_score)
-        provider_details = payload.provider_details or {}
-        selected_score = provider_details.get("selected_score")
-        if isinstance(selected_score, (int, float)):
-            return float(selected_score)
-        return 0.0
+        return score_payload(payload)
 
     def _normalize_provider_result(
         self,

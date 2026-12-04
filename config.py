@@ -125,6 +125,10 @@ class Settings(BaseSettings):
     lyrics_provider_netease_enabled: bool = True
     lyrics_provider_lrclib_enabled: bool = True
     lyrics_provider_custom_paths: str = ""
+    # Provider tried alone first; the rest run as fallbacks (see services/lyrics_provider_config.py).
+    lyrics_provider_primary: str = "musixmatch"
+    # JSON list of {"name", "enabled"} in fallback order; empty = discovery order.
+    lyrics_provider_order: str = ""
     ffmpeg_path: str = "ffmpeg"
     ffmpeg_audio_codec: str = ""
 

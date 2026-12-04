@@ -58,6 +58,8 @@ class NeteaseLyricsProvider:
     """
 
     name = "netease"
+    # Resolver budget: up to six searches (weapi, then legacy) plus the lyric request.
+    timeout_seconds = 60.0
     _warned_missing_crypto = False
 
     def __init__(self):

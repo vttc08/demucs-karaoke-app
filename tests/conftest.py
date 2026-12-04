@@ -40,13 +40,22 @@ def offline_metadata_inference(monkeypatch):
     cannot leak cached responses or rate-limit state into each other.
     """
     from config import settings
+    from services.lyrics_provider_loader import clear_custom_provider_cache
+    from services.lyrics_resolver import reset_lyrics_provider_health
     from services.metadata_providers import reset_metadata_provider_state
 
     monkeypatch.setattr(settings, "metadata_inference_online", False)
+    # Provider order/primary may be persisted in a developer DB; tests start from defaults.
+    monkeypatch.setattr(settings, "lyrics_provider_order", "")
+    monkeypatch.setattr(settings, "lyrics_provider_primary", "musixmatch")
     # A developer .env may hold real LRCLIB credentials or enable ytmusic; tests start from defaults.
     monkeypatch.setattr(settings, "lrclib_app_id", "")
     monkeypatch.setattr(settings, "lrclib_api_key", "")
     monkeypatch.setattr(settings, "metadata_provider_ytmusic_enabled", False)
     reset_metadata_provider_state()
+    reset_lyrics_provider_health()
+    clear_custom_provider_cache()
     yield
     reset_metadata_provider_state()
+    reset_lyrics_provider_health()
+    clear_custom_provider_cache()

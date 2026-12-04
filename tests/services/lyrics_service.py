@@ -159,15 +159,22 @@ class LyricsProvider:
     assert payload.is_synced is True
 
 
-def test_lyrics_service_skips_custom_loader_when_musixmatch_resolves(monkeypatch):
-    """Musixmatch should still short-circuit before the custom provider loader runs."""
+def test_lyrics_service_skips_custom_provider_fetch_when_musixmatch_resolves(monkeypatch, tmp_path):
+    """Musixmatch (the primary) short-circuits before any fallback provider is fetched."""
     from services import lyrics_types as shared_lyrics_types
     from services import lyrics_providers as lp_module
 
-    original_token = settings.musixmatch_token
-    original_netease_enabled = settings.lyrics_provider_netease_enabled
-    original_lrclib_enabled = settings.lyrics_provider_lrclib_enabled
-    original_custom_paths = settings.lyrics_provider_custom_paths
+    provider_file = tmp_path / "never_called.py"
+    provider_file.write_text(
+        """
+class LyricsProvider:
+    name = "never-called"
+
+    async def fetch(self, inferred_song, **kwargs):
+        raise AssertionError("fallback provider should not run when Musixmatch resolves")
+""",
+        encoding="utf-8",
+    )
 
     async def fake_musixmatch_fetch(self, inferred_song, **kwargs):
         return shared_lyrics_types.LyricsPayload(
@@ -182,27 +189,13 @@ def test_lyrics_service_skips_custom_loader_when_musixmatch_resolves(monkeypatch
             provider_score=120.0,
         )
 
-    try:
-        settings.musixmatch_token = "token123"
-        settings.lyrics_provider_netease_enabled = False
-        settings.lyrics_provider_lrclib_enabled = False
-        settings.lyrics_provider_custom_paths = "unused-provider.py"
-        monkeypatch.setattr(lp_module.MusixmatchLyricsProvider, "fetch", fake_musixmatch_fetch)
-        monkeypatch.setattr(
-            "services.lyrics_service.load_custom_lyrics_providers",
-            lambda *_args, **_kwargs: (_ for _ in ()).throw(
-                AssertionError("custom provider loader should not run when Musixmatch resolves")
-            ),
-        )
-        service = LyricsService()
-        payload = asyncio.run(
-            service.resolve_lyrics(title="Song Title", artist="Artist", infer=False)
-        )
-    finally:
-        settings.musixmatch_token = original_token
-        settings.lyrics_provider_netease_enabled = original_netease_enabled
-        settings.lyrics_provider_lrclib_enabled = original_lrclib_enabled
-        settings.lyrics_provider_custom_paths = original_custom_paths
+    monkeypatch.setattr(settings, "musixmatch_token", "token123")
+    monkeypatch.setattr(settings, "lyrics_provider_netease_enabled", False)
+    monkeypatch.setattr(settings, "lyrics_provider_lrclib_enabled", False)
+    monkeypatch.setattr(settings, "lyrics_provider_custom_paths", str(provider_file))
+    monkeypatch.setattr(lp_module.MusixmatchLyricsProvider, "fetch", fake_musixmatch_fetch)
+
+    payload = asyncio.run(LyricsService().resolve_lyrics(title="Song Title", artist="Artist", infer=False))
 
     assert payload is not None
     assert payload.provider == "musixmatch"

@@ -26,6 +26,12 @@ from models import (
     YtDlpVersionResponse,
 )
 from services.demucs_client import DemucsClient
+from services.lyrics_provider_config import (
+    LEGACY_PROVIDER_TOGGLES,
+    normalize_provider_order,
+    parse_provider_order,
+    serialize_provider_order,
+)
 from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
@@ -70,6 +76,8 @@ class RuntimeSettingsService:
         "concurrent_ytdlp_search_enabled",
         "lyrics_provider_netease_enabled",
         "lyrics_provider_lrclib_enabled",
+        "lyrics_provider_primary",
+        "lyrics_provider_order",
         "ffmpeg_path",
         "ffmpeg_audio_codec",
         "media_path",
@@ -248,6 +256,11 @@ class RuntimeSettingsService:
             concurrent_ytdlp_search_enabled=settings.concurrent_ytdlp_search_enabled,
             lyrics_provider_netease_enabled=settings.lyrics_provider_netease_enabled,
             lyrics_provider_lrclib_enabled=settings.lyrics_provider_lrclib_enabled,
+            lyrics_provider_primary=settings.lyrics_provider_primary,
+            lyrics_provider_order=[
+                {"name": entry.name, "enabled": entry.enabled}
+                for entry in parse_provider_order(settings.lyrics_provider_order)
+            ],
             ffmpeg_path=settings.ffmpeg_path,
             ffmpeg_audio_codec=settings.ffmpeg_audio_codec,
             media_path=str(settings.media_path),
@@ -485,6 +498,28 @@ class RuntimeSettingsService:
             settings.lyrics_provider_lrclib_enabled = payload.lyrics_provider_lrclib_enabled
             updated_fields.append("lyrics_provider_lrclib_enabled")
 
+        if payload.lyrics_provider_primary is not None:
+            primary = payload.lyrics_provider_primary.strip()
+            if not primary:
+                raise ValueError("lyrics_provider_primary cannot be empty")
+            snapshot.setdefault("lyrics_provider_primary", settings.lyrics_provider_primary)
+            settings.lyrics_provider_primary = primary
+            updated_fields.append("lyrics_provider_primary")
+
+        if payload.lyrics_provider_order is not None:
+            order = normalize_provider_order([item.model_dump() for item in payload.lyrics_provider_order])
+            snapshot.setdefault("lyrics_provider_order", settings.lyrics_provider_order)
+            settings.lyrics_provider_order = serialize_provider_order(order)
+            updated_fields.append("lyrics_provider_order")
+            # Keep the legacy built-in toggles in step so older readers agree.
+            for entry in order:
+                toggle = LEGACY_PROVIDER_TOGGLES.get(entry.name)
+                if toggle and getattr(settings, toggle) != entry.enabled:
+                    snapshot.setdefault(toggle, getattr(settings, toggle))
+                    setattr(settings, toggle, entry.enabled)
+                    if toggle not in updated_fields:
+                        updated_fields.append(toggle)
+
         if payload.ffmpeg_path is not None:
             ffmpeg_input = payload.ffmpeg_path.strip()
             if not ffmpeg_input:
@@ -639,6 +674,10 @@ class RuntimeSettingsService:
                 "yes",
                 "on",
             }
+        elif field_name == "lyrics_provider_primary":
+            settings.lyrics_provider_primary = raw_value.strip() or "musixmatch"
+        elif field_name == "lyrics_provider_order":
+            settings.lyrics_provider_order = serialize_provider_order(parse_provider_order(raw_value))
         elif field_name == "ffmpeg_path":
             settings.ffmpeg_path = self._resolve_executable_path(raw_value.strip())
         elif field_name == "ffmpeg_audio_codec":
