@@ -42,7 +42,7 @@ WhisperX requires lyrics to create karaoke timing. The application searches the 
 
 ??? tip "Upgrade LRC lyrics"
 
-    Some lyrics can be upgraded to TTML (Timed Text Markup Language), typically sourced from Apple Music. TTML already contains word-synchronized lyrics, which can provide precise karaoke timing and skip WhisperX processing.
+    Some lyrics can be upgraded to word-synchronized lyrics: TTML (Timed Text Markup Language), typically sourced from Apple Music, or an LRCLIB Lyricsfile when the LRCLIB entry has word timing. Both provide precise karaoke timing and skip WhisperX processing.
 
     If the upgrade fails or returns the wrong lyrics, fall back to the standard lyrics result.
 
@@ -183,7 +183,7 @@ Use [Sherpa+Spleeter](../configuration/karaoke-processing.md#separation-backend)
 
 ### TTML lyrics upgrade
 
-There is no easy CPU-only alternative to WhisperX. A typical three-minute song may take one to two minutes to separate. However, some songs have a TTML lyrics upgrade available. TTML already contains word-synchronized lyrics and skips WhisperX processing.
+There is no easy CPU-only alternative to WhisperX. A typical three-minute song may take one to two minutes to separate. However, some songs have a word-synchronized lyrics upgrade available (TTML, or a Lyricsfile from LRCLIB). These already contain word timing and skip WhisperX processing.
 
 TTML timings are official music-lyrics timings, typically matching the original song release rather than a particular video edit. They are not a good fit for music videos with intros, outros, or other edits because the lyrics can become offset from the video. Use TTML for non-music videos with the original song timing or for uploaded MP3 files; use WhisperX when the video includes extra or changed sections.
 

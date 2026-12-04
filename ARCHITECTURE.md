@@ -455,13 +455,16 @@ The stage page uses a websocket-first model:
   - `services/lyrics_inference.py`: metadata inference (`YouTubeTitleInferrer`) to normalize noisy YouTube titles into title/artist pairs
   - `services/title_parser.py`: keyless local title parser used by the inferrer (see "Title parsing" below)
   - `services/known_artists.py`: TTL-cached set of library artists (`MediaItem.artist`) used as parser evidence; invalidated when queue adds or media renames write an artist
-  - `services/lyrics_providers.py`: built-in provider implementations (`MusixmatchLyricsProvider`, `NeteaseLyricsProvider`, `LRCLibLyricsProvider`)
-  - `services/lyrics_provider_loader.py`: importlib-based loader for user-defined provider modules configured through `LYRICS_PROVIDER_CUSTOM_PATHS`
-- `lyrics_service.py` is intentionally limited to orchestration and parsing. It re-exports the shared contracts and built-in provider classes for compatibility, but it does not define duplicate provider, inference, or payload implementations.
-- Provider order is Musixmatch first (when `MUSIXMATCH_TOKEN` is configured), then NetEase and LRCLib plus any loaded custom providers in the fallback pool.
-- Resolution behavior is Musixmatch-first, then concurrent fallback search across the remaining providers with score-based selection of the best payload.
+  - `services/lyrics_providers/`: built-in providers, one module each (`musixmatch.py`, `netease.py`, `lrclib.py`). They only call their API and map the response to a `LyricsPayload`; each declares a `timeout_seconds` budget
+  - `services/lyrics_provider_loader.py`: importlib-based loader for user-defined provider modules configured through `LYRICS_PROVIDER_CUSTOM_PATHS`; files are re-imported when their mtime changes (no restart)
+  - `services/lyrics_provider_config.py`: merges built-in and custom providers with the persisted `lyrics_provider_order` / `lyrics_provider_primary`; a custom provider named like a built-in replaces it
+  - `services/lyrics_resolver.py`: runs the plan (primary, fallback waves, timeouts, per-provider cooldowns) and applies upgrades to the winner
+  - `services/lyrics_upgrades/`: post-selection upgrades; `isrc_ttml.py` fetches word-timed TTML by ISRC (`fetch_ttml_by_isrc` is public)
+  - `services/timed_lyrics_formats.py`: registry of word-timed transport formats (`ttml` via `ttml_parser.py`, `lyricsfile` via `lyricsfile_parser.py`): sniffing, alternative validation, canonical JSON conversion
+- `lyrics_service.py` is intentionally limited to inference hand-off, plan building and parsing. It re-exports the shared contracts and built-in provider classes for compatibility.
+- Resolution: the primary provider (default Musixmatch, only when `MUSIXMATCH_TOKEN` is set) runs alone and any result wins. Otherwise active providers run in saved order in waves of 3; each call is capped by the provider's `timeout_seconds` (custom default 5 s); a synced result scoring ≥ 100 stops further waves; the best result wins by `(score, built-in over custom)`. Timeouts and crashes start a cooldown (30 s doubling to 5 min) and recently failed providers run after healthy ones. See `docs/decisions/003-lyrics-resolver-and-upgrades.md`.
 - Plain/LRC lyrics remain `.lrc`/`.txt` inputs for optional WhisperX alignment;
-  completed timed lyrics (including TTML upgrades) are persisted as canonical
+  completed timed lyrics (including TTML and Lyricsfile upgrades) are persisted as canonical
   `.json` sidecars so media scans can rediscover them consistently.
 - Unsynced lyrics can still be persisted as sidecars for future/manual overlay handling.
 - Title parsing (`services/title_parser.parse_title`) splits a title into segments, classifies each (noise, title marker, qualifier, featured credit, attribution, name), then orients artist/title from explicit evidence and returns a `confidence` of `high`/`medium`/`low` with short `reasons`:
@@ -479,7 +482,7 @@ The stage page uses a websocket-first model:
   - `source` is the provider name (`deezer`, `lrclib`, `lastfm`, `ytmusic`) for an online match, otherwise `regex`/`input`.
   `GET /api/search/infer` and `POST /api/lyrics/resolve` accept optional `channel` and `duration` evidence; the queue modal sends the selected result's channel and length. When no lyrics are found, `/api/lyrics/resolve` returns the metadata it already inferred rather than inferring again.
 - Outbound lyrics and metadata HTTP requests use `YTDLP_PROXY_URL` when httpx supports its scheme (`http`, `https`, `socks5`, `socks5h`; SOCKS via `httpx[socks]`). `socks4`/`socks4a` proxies are yt-dlp only; those requests connect directly with a one-time warning.
-- Provider payloads may expose typed alternate representations. Musixmatch keeps its LRC as the base result and may add validated TTML using the track ISRC; the shared lyrics editor keeps LRC selected by default and exposes a compact TTML upgrade/restore toggle for WhisperX-sensitive workflows.
+- Provider payloads may expose typed alternate representations (`LyricsAlternative`). Musixmatch keeps its LRC as the base result and adds validated TTML using the track ISRC; LRCLIB adds its word-synced Lyricsfile (YAML) when `hasWordSync` is true; any payload carrying `isrc` without a word-synced alternative gets the ISRC TTML upgrade from the resolver. Alternatives are validated through the timed-format registry and travel to the browser raw; the shared lyrics editor keeps LRC selected by default and exposes a compact upgrade/restore toggle for any word-synced format. Saving converts them to canonical JSON.
 
 ## Software Stack
 
@@ -590,6 +593,8 @@ This is applied at command build time, so new operations use updated proxy setti
   - `concurrent_ytdlp_search_enabled`
   - `lyrics_provider_netease_enabled`
   - `lyrics_provider_lrclib_enabled`
+  - `lyrics_provider_primary`
+  - `lyrics_provider_order`
   - `ffmpeg_path`
   - `media_path`
   - `cache_path`

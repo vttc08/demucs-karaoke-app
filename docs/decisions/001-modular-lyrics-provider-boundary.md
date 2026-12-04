@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted
+Accepted. Resolution order and provider layout superseded by
+[ADR-003](003-lyrics-resolver-and-upgrades.md); the shared-types decision still holds.
 
 ## Context
 
