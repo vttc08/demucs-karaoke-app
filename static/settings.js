@@ -86,9 +86,11 @@ const fields = {
 
 const lyricsProvidersList = document.getElementById("lyrics-providers-list");
 const lyricsProvidersStatus = document.getElementById("lyrics-providers-status");
-// Effective provider order from the server: [{name, kind, enabled, configured, primary, cooldown_seconds}]
+const lyricsProviderPrimarySelect = document.getElementById("lyrics_provider_primary");
+// Effective provider order from the server: [{name, kind, enabled, configured, primary, cooldown_seconds}].
+// The default provider keeps its slot in this array so the saved order round-trips unchanged.
 let lyricsProviders = [];
-// Saved primary choice; the server falls back to Musixmatch, then none, when it is inactive.
+// Saved default choice; the server falls back to Musixmatch, then none, when it is inactive.
 let lyricsProviderPrimary = "musixmatch";
 
 function getLyricsProviderPayload() {
@@ -101,6 +103,10 @@ function getLyricsProviderPayload() {
     };
 }
 
+function getBackupLyricsProviders() {
+    return lyricsProviders.filter((provider) => provider.name !== lyricsProviderPrimary);
+}
+
 function setLyricsProvidersStatus(message) {
     if (!lyricsProvidersStatus) {
         return;
@@ -109,21 +115,24 @@ function setLyricsProvidersStatus(message) {
     lyricsProvidersStatus.classList.toggle("hidden", !message);
 }
 
-function moveLyricsProvider(index, delta) {
-    const target = index + delta;
-    if (target < 0 || target >= lyricsProviders.length) {
+function moveBackupLyricsProvider(backupIndex, delta) {
+    // Swap with the neighbouring backup provider; the default's slot is untouched.
+    const backups = getBackupLyricsProviders();
+    const neighbour = backups[backupIndex + delta];
+    if (!neighbour) {
         return;
     }
-    const [moved] = lyricsProviders.splice(index, 1);
-    lyricsProviders.splice(target, 0, moved);
-    renderLyricsProviders();
+    const from = lyricsProviders.indexOf(backups[backupIndex]);
+    const to = lyricsProviders.indexOf(neighbour);
+    [lyricsProviders[from], lyricsProviders[to]] = [lyricsProviders[to], lyricsProviders[from]];
+    renderBackupLyricsProviders();
     syncDirtyState();
 }
 
 function buildProviderIconButton(icon, label, disabled, onClick) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-on-surface-variant transition hover:border-primary/30 hover:text-primary disabled:opacity-30";
+    button.className = "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 text-on-surface-variant transition hover:border-primary/30 hover:text-primary disabled:opacity-30";
     button.setAttribute("aria-label", label);
     button.title = label;
     button.disabled = disabled;
@@ -137,80 +146,128 @@ function buildProviderIconButton(icon, label, disabled, onClick) {
 
 function buildProviderBadge(text, tone) {
     const badge = document.createElement("span");
-    badge.className = `rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${tone}`;
+    badge.className = `rounded-full px-1.5 py-px text-[10px] font-bold uppercase tracking-wider ${tone}`;
     badge.textContent = text;
     return badge;
 }
 
-function renderLyricsProviders() {
+function getLyricsProviderNotes(provider) {
+    const notes = [];
+    if (provider.kind === "custom") {
+        notes.push({text: t("settings.lyrics_provider_custom"), tone: "bg-secondary/15 text-secondary"});
+    }
+    if (!provider.configured) {
+        notes.push({text: t("settings.lyrics_provider_not_configured"), tone: "bg-error/15 text-error"});
+    }
+    if (Number(provider.cooldown_seconds) > 0) {
+        notes.push({
+            text: t("settings.lyrics_provider_cooldown", {seconds: Math.ceil(Number(provider.cooldown_seconds))}),
+            tone: "bg-tertiary/15 text-tertiary",
+        });
+    }
+    return notes;
+}
+
+function renderLyricsProviderPrimarySelect() {
+    if (!lyricsProviderPrimarySelect) {
+        return;
+    }
+    lyricsProviderPrimarySelect.replaceChildren();
+    const names = lyricsProviders.map((provider) => provider.name);
+    // Keep a saved default that is not installed right now, so saving does not silently change it.
+    if (names.length && lyricsProviderPrimary && !names.includes(lyricsProviderPrimary)) {
+        names.unshift(lyricsProviderPrimary);
+    }
+    names.forEach((name) => {
+        const provider = lyricsProviders.find((item) => item.name === name);
+        const notes = provider ? getLyricsProviderNotes(provider).map((note) => note.text) : [];
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = notes.length ? `${name} (${notes.join(", ")})` : name;
+        lyricsProviderPrimarySelect.appendChild(option);
+    });
+    lyricsProviderPrimarySelect.value = lyricsProviderPrimary;
+    lyricsProviderPrimarySelect.disabled = !names.length;
+}
+
+function renderBackupLyricsProviders() {
     if (!lyricsProvidersList) {
         return;
     }
     lyricsProvidersList.replaceChildren();
-    if (!lyricsProviders.length) {
+    const backups = getBackupLyricsProviders();
+    if (!backups.length) {
         setLyricsProvidersStatus(t("settings.lyrics_providers_empty"));
         return;
     }
     setLyricsProvidersStatus("");
-    lyricsProviders.forEach((provider, index) => {
+    backups.forEach((provider, index) => {
         const row = document.createElement("li");
-        row.className = "flex flex-wrap items-center gap-2 rounded-lg bg-surface-container px-3 py-2";
+        row.className = "flex items-center gap-2 rounded-lg bg-surface-container py-1.5 pl-3 pr-1.5";
         row.dataset.providerName = provider.name;
 
-        const moves = document.createElement("div");
-        moves.className = "flex shrink-0 items-center gap-1";
-        moves.append(
-            buildProviderIconButton("arrow_upward", t("settings.lyrics_provider_move_up"), index === 0, () => moveLyricsProvider(index, -1)),
-            buildProviderIconButton("arrow_downward", t("settings.lyrics_provider_move_down"), index === lyricsProviders.length - 1, () => moveLyricsProvider(index, 1)),
-        );
-
-        const label = document.createElement("div");
-        label.className = "flex min-w-0 flex-1 flex-wrap items-center gap-2";
-        const name = document.createElement("span");
-        name.className = "truncate text-sm font-semibold text-on-surface";
-        name.textContent = provider.name;
-        label.appendChild(name);
-        if (provider.kind === "custom") {
-            label.appendChild(buildProviderBadge(t("settings.lyrics_provider_custom"), "bg-secondary/15 text-secondary"));
-        }
-        if (!provider.configured) {
-            label.appendChild(buildProviderBadge(t("settings.lyrics_provider_not_configured"), "bg-error/15 text-error"));
-        }
-        if (Number(provider.cooldown_seconds) > 0) {
-            label.appendChild(buildProviderBadge(
-                t("settings.lyrics_provider_cooldown", {seconds: Math.ceil(Number(provider.cooldown_seconds))}),
-                "bg-tertiary/15 text-tertiary",
-            ));
-        }
-
-        const primaryLabel = document.createElement("label");
-        primaryLabel.className = "flex shrink-0 items-center gap-1.5 text-xs text-on-surface-variant";
-        const primaryInput = document.createElement("input");
-        primaryInput.type = "radio";
-        primaryInput.name = "lyrics_provider_primary";
-        primaryInput.className = "h-4 w-4 accent-primary";
-        primaryInput.value = provider.name;
-        primaryInput.checked = provider.name === lyricsProviderPrimary;
-        primaryInput.addEventListener("change", () => {
-            if (primaryInput.checked) {
-                lyricsProviderPrimary = provider.name;
-            }
-        });
-        primaryLabel.append(primaryInput, document.createTextNode(t("settings.lyrics_provider_primary")));
-
-        const enabledLabel = document.createElement("label");
-        enabledLabel.className = "flex shrink-0 items-center gap-1.5 text-xs text-on-surface-variant";
+        // Checkbox + name share one label so tapping the name toggles the provider.
+        const label = document.createElement("label");
+        label.className = "flex min-w-0 flex-1 cursor-pointer items-center gap-3";
         const enabledInput = document.createElement("input");
         enabledInput.type = "checkbox";
-        enabledInput.className = "h-5 w-5 accent-primary";
+        enabledInput.className = "h-5 w-5 shrink-0 accent-primary";
         enabledInput.checked = Boolean(provider.enabled);
         enabledInput.addEventListener("change", () => {
             provider.enabled = enabledInput.checked;
         });
-        enabledLabel.append(enabledInput, document.createTextNode(t("settings.lyrics_provider_enabled")));
 
-        row.append(moves, label, primaryLabel, enabledLabel);
+        const text = document.createElement("span");
+        text.className = "flex min-w-0 flex-col";
+        const name = document.createElement("span");
+        name.className = "break-all text-sm font-semibold leading-tight text-on-surface";
+        name.textContent = provider.name;
+        text.appendChild(name);
+        const notes = getLyricsProviderNotes(provider);
+        if (notes.length) {
+            const badges = document.createElement("span");
+            badges.className = "mt-1 flex flex-wrap gap-1";
+            notes.forEach((note) => badges.appendChild(buildProviderBadge(note.text, note.tone)));
+            text.appendChild(badges);
+        }
+        label.append(enabledInput, text);
+
+        const moves = document.createElement("div");
+        moves.className = "flex shrink-0 items-center gap-1";
+        moves.append(
+            buildProviderIconButton(
+                "arrow_upward",
+                t("settings.lyrics_provider_move_up_named", {name: provider.name}),
+                index === 0,
+                () => moveBackupLyricsProvider(index, -1),
+            ),
+            buildProviderIconButton(
+                "arrow_downward",
+                t("settings.lyrics_provider_move_down_named", {name: provider.name}),
+                index === backups.length - 1,
+                () => moveBackupLyricsProvider(index, 1),
+            ),
+        );
+
+        row.append(label, moves);
         lyricsProvidersList.appendChild(row);
+    });
+}
+
+function renderLyricsProviders() {
+    renderLyricsProviderPrimarySelect();
+    renderBackupLyricsProviders();
+}
+
+if (lyricsProviderPrimarySelect) {
+    lyricsProviderPrimarySelect.addEventListener("change", () => {
+        lyricsProviderPrimary = lyricsProviderPrimarySelect.value;
+        // The default must be on; the server ignores a disabled default.
+        const chosen = lyricsProviders.find((provider) => provider.name === lyricsProviderPrimary);
+        if (chosen) {
+            chosen.enabled = true;
+        }
+        renderBackupLyricsProviders();
     });
 }
 
@@ -228,6 +285,7 @@ async function loadLyricsProviders() {
         renderLyricsProviders();
     } catch (error) {
         lyricsProviders = [];
+        renderLyricsProviderPrimarySelect();
         lyricsProvidersList.replaceChildren();
         setLyricsProvidersStatus(String(error.message || t("settings.lyrics_providers_load_failed")));
     }
