@@ -40,7 +40,10 @@ users need to be able to replace one provider without touching the app.
   alternatives are validated. `IsrcTtmlUpgrader` applies to synced payloads
   that carry `LyricsPayload.isrc` and have no word-synced alternative yet. The
   binimum fetch is a public helper, `fetch_ttml_by_isrc`; Musixmatch still
-  calls it inline, so the provider behaves the same when used on its own.
+  calls it inline and marks the attempt on its result. The resolver skips a
+  second TTML lookup even when storage times out or returns unusable timing.
+  A timeout during the Musixmatch song lookup starts the provider cooldown.
+  A song miss or a TTML storage timeout leaves Musixmatch available.
   There is no secondary ISRC lookup.
 - **Timed formats** (`timed_lyrics_formats.py`): a registry maps `ttml` and
   `lyricsfile` to their parsers. The declared `LyricsAlternative.format` picks

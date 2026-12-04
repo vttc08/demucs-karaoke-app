@@ -2,8 +2,9 @@
 import asyncio
 import json
 import os
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
+import httpx
 import pytest
 
 from config import settings
@@ -16,6 +17,7 @@ from services.lyrics_provider_config import (
     normalize_provider_order,
     parse_provider_order,
 )
+from services.lyrics_providers import MusixmatchLyricsProvider
 from services.lyrics_resolver import LyricsResolver, provider_health
 from services.lyrics_service import LyricsService
 from services.lyrics_types import InferredSong, LyricsPayload
@@ -71,6 +73,23 @@ def _plan(*providers, primary=None, custom=()):
 def _resolve(plan, **kwargs):
     resolver = LyricsResolver(normalize=LyricsService()._normalize_provider_result, upgraders=[], **kwargs)
     return asyncio.run(resolver.resolve(_song(), plan))
+
+
+@pytest.mark.parametrize("timed_out", [True, False], ids=["http-timeout", "song-miss"])
+def test_musixmatch_falls_back_and_only_cools_down_on_timeout(monkeypatch, timed_out):
+    primary = MusixmatchLyricsProvider(token="test")
+    macro = AsyncMock(return_value={}, side_effect=httpx.ReadTimeout("timeout") if timed_out else None)
+    monkeypatch.setattr(primary, "_request_macro", macro)
+    fallback = _Provider("fallback")
+    plan = _plan(primary, fallback, primary=primary.name)
+
+    first, trace = _resolve(plan)
+    second, next_trace = _resolve(plan)
+
+    assert first.provider == second.provider == "fallback"
+    assert trace.errors == ({"musixmatch": "timeout"} if timed_out else {})
+    assert ("musixmatch" in next_trace.skipped) == timed_out
+    assert macro.await_count == (1 if timed_out else 2)
 
 
 def test_resolver_primary_short_circuits_fallbacks():

@@ -79,7 +79,7 @@ class IsrcTtmlUpgrader:
     name = LYRICS_STORAGE_PROVIDER
 
     def applies(self, payload: LyricsPayload) -> bool:
-        if not payload.isrc or not payload.is_synced:
+        if not payload.isrc or not payload.is_synced or payload.isrc_ttml_attempted:
             return False
         if not settings.lyrics_ttml_storage_url.strip():
             return False

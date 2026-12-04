@@ -1,5 +1,6 @@
 from .common import *
 from types import SimpleNamespace
+from services.lyrics_resolver import provider_health
 
 
 TTML_SAMPLE = """<?xml version="1.0" encoding="UTF-8"?>
@@ -264,7 +265,7 @@ def test_musixmatch_ttml_failure_is_non_blocking(monkeypatch):
 
 @pytest.mark.parametrize(
     ("ttml_text", "has_upgrade"),
-    [(TTML_SAMPLE, True), (TTML_NESTED_BACKGROUND, True), (TTML_PARAGRAPH_ONLY, False)],
+    [(TTML_SAMPLE, True), (TTML_NESTED_BACKGROUND, True), (TTML_PARAGRAPH_ONLY, False), (None, False)],
 )
 def test_musixmatch_fetch_returns_lrc_with_quality_checked_ttml_alternative(
     monkeypatch, ttml_text, has_upgrade
@@ -311,6 +312,8 @@ def test_musixmatch_fetch_returns_lrc_with_quality_checked_ttml_alternative(
         def raise_for_status(self):
             return None
 
+    ttml_requests = []
+
     class FakeClient:
         def __init__(self, **_kwargs):
             pass
@@ -323,6 +326,9 @@ def test_musixmatch_fetch_returns_lrc_with_quality_checked_ttml_alternative(
 
         async def get(self, url, **_kwargs):
             if url.endswith(".ttml"):
+                ttml_requests.append(url)
+                if ttml_text is None:
+                    raise lp_module.ls_module.httpx.ReadTimeout("storage timeout")
                 return FakeResponse(text=ttml_text)
             return FakeResponse(payload=musixmatch_payload)
 
@@ -336,6 +342,13 @@ def test_musixmatch_fetch_returns_lrc_with_quality_checked_ttml_alternative(
     assert payload is not None
     assert payload.lyrics == "[00:01.00]Hello"
     assert bool(payload.alternatives) is has_upgrade
+    ttml_requests.clear()
+    service = LyricsService(providers=[provider])
+    payload = asyncio.run(service.resolve_lyrics(title="Song", artist="Artist", infer=False))
+    assert ttml_requests == ["https://lyrics-storage.test/USUM72403305.ttml"]
+    assert payload.lyrics == "[00:01.00]Hello"
+    assert bool(payload.alternatives) is has_upgrade
+    assert provider_health("musixmatch").available()
     if has_upgrade:
         assert payload.alternatives[0].format == "ttml"
 

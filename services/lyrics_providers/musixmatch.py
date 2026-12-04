@@ -69,6 +69,9 @@ class MusixmatchLyricsProvider:
                         return None
                     self._cache_mobile_token(token)
                     payload = await self._request_macro(client, inferred_song, token)
+        except ls_module.httpx.TimeoutException:
+            # Reuse the resolver's timeout cooldown without exposing the token-bearing URL.
+            raise TimeoutError("Musixmatch request timed out") from None
         except ls_module.httpx.HTTPError as exc:
             logger.warning(
                 "Musixmatch request failed title=%r artist=%r error=%s",
@@ -132,6 +135,7 @@ class MusixmatchLyricsProvider:
                 provider_score=120.0,
                 alternatives=alternatives,
                 isrc=isrc,
+                isrc_ttml_attempted=bool(isrc),
             )
 
         plain = self._extract_plain_lyrics(macro_calls)

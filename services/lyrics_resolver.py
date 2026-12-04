@@ -188,7 +188,7 @@ class LyricsResolver:
             cooldown = health.record_error(ProviderError(rate_limit.TIMEOUT))
             trace.errors[entry.name] = "timeout"
             logger.warning(
-                "Lyrics provider timed out provider=%s custom=%s timeout=%.1fs cooldown=%.0fs",
+                "Lyrics provider timed out provider=%s custom=%s provider_budget=%.1fs cooldown=%.0fs",
                 entry.name,
                 entry.is_custom,
                 timeout,
