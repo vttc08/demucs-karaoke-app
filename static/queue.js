@@ -549,8 +549,7 @@ function normalizeWhisperxLanguageCode(value) {
 }
 
 function inferQueueConfigLyricsFormat() {
-    const lyricsText = lyricsManager?.getSubmissionText() || '';
-    return lyricsText ? LyricsManager.inferFormat(lyricsText) : null;
+    return lyricsManager?.getLyricsSubmissionPayload()?.lyrics_format || null;
 }
 
 function parseQueueConfigLineLength(input, fallback, maxValue) {
@@ -1352,7 +1351,7 @@ async function submitQueueItem(selection, buttonElement, options = {}) {
         : (selection?.channel || '');
     
     const lyricsText = lyricsEnabled ? lyricsManager.getSubmissionText() : '';
-    const lyricsFormat = lyricsText ? LyricsManager.inferFormat(lyricsText) : null;
+    const lyricsFormat = lyricsText ? inferQueueConfigLyricsFormat() : null;
     const alignLyrics = Boolean(lyricsEnabled && modalAlignLyricsEnabled && lyricsText && lyricsFormat !== 'json' && !LyricsManager.isWordSyncedFormat(lyricsFormat));
     const processLyricsLines = Boolean(alignLyrics && modalProcessLyricsLinesEnabled);
     const whisperxAlignLanguageOverride = alignLyrics

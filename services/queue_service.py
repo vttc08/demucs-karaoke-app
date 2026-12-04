@@ -118,16 +118,11 @@ class QueueService:
                 media_item.id,
             )
         if (item.is_karaoke or item.align_lyrics) and item.lyrics_text:
-            lyrics_format = (item.lyrics_format or "").strip().lower()
             self.store_lyrics_sidecar(
                 media_item,
                 item.lyrics_text,
                 lyrics_format=item.lyrics_format,
-                # Word-timed upgrades (TTML, Lyricsfile) are already timed and
-                # must be durable beside the media, just like WhisperX's final
-                # JSON sidecar. LRC/TXT remain cache inputs until alignment
-                # produces its media JSON.
-                storage="media" if timed_lyrics_formats.get_format(lyrics_format) else "cache",
+                storage=None,
             )
 
         normalized_requester_id = self._normalize_optional_metadata(requester_id)
@@ -503,17 +498,18 @@ class QueueService:
         media_item: MediaItem,
         lyrics_text: str | None,
         lyrics_format: str | None = None,
-        storage: str = "cache",
+        storage: str | None = "cache",
     ) -> None:
         """Persist lyrics text as a reusable sidecar for a media item."""
         lyrics_text = (lyrics_text or "").strip()
         if not lyrics_text:
             return
 
-        lyrics_text, lyrics_format = self._normalize_lyrics_for_storage(
-            lyrics_text,
-            lyrics_format,
-        )
+        canonical = timed_lyrics_formats.to_canonical_json(lyrics_text, lyrics_format)
+        if storage is None:
+            storage = "media" if canonical is not None else "cache"
+        if canonical is not None:
+            lyrics_text, lyrics_format = canonical, "json"
         suffix = self._lyrics_suffix(lyrics_text, lyrics_format)
         if storage == "media":
             media_file = self._media_url_to_file(media_item.media_path)
@@ -565,25 +561,6 @@ class QueueService:
             else:
                 return ".json"
         return ".txt"
-
-    @staticmethod
-    def _normalize_lyrics_for_storage(
-        lyrics_text: str,
-        requested_format: str | None,
-    ) -> tuple[str, str | None]:
-        """Convert word-timed input (TTML, Lyricsfile) into canonical JSON sidecars.
-
-        Timed transport formats are accepted from the lyrics editor and
-        providers, but they are not durable sidecar formats. Persisting the
-        parsed segments as JSON keeps media scans and all downstream
-        timed-lyrics consumers on the same canonical format, regardless of
-        whether WhisperX produced the payload.
-        """
-        normalized_format = (requested_format or "").strip().lower() or None
-        canonical = timed_lyrics_formats.to_canonical_json(lyrics_text, normalized_format)
-        if canonical is None:
-            return lyrics_text, normalized_format
-        return canonical, "json"
 
     @staticmethod
     def _allocate_media_stem(

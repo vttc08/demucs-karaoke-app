@@ -220,17 +220,6 @@ def test_lrclib_offers_word_synced_lyricsfile_alternative(row, expected_formats)
     assert [alt.format for alt in payload.alternatives] == expected_formats
 
 
-def test_queue_sidecar_normalizes_lyricsfile_to_canonical_json():
-    from services.queue_service import QueueService
-
-    text, fmt = QueueService._normalize_lyrics_for_storage(LYRICSFILE_SAMPLE, "lyricsfile")
-
-    assert fmt == "json"
-    assert json.loads(text)["segments"][0]["words"][0]["word"] == "Hello"
-    # Non-timed formats pass through untouched.
-    assert QueueService._normalize_lyrics_for_storage("[00:01.00]Hi", "lrc") == ("[00:01.00]Hi", "lrc")
-
-
 @pytest.mark.parametrize("fmt", ["json", "lrc", "txt"])
 def test_declared_lyrics_formats_skip_yaml(monkeypatch, fmt):
     def unexpected_parse(*args, **kwargs):

@@ -128,7 +128,7 @@ class LyricsManager {
   static inferFormat(text) {
     const trimmed = (text || '').trim();
     if (!trimmed) return 'txt';
-    if (/^version:\s*['"]?1\.0['"]?\s*$/m.test(trimmed) && /^metadata:\s*$/m.test(trimmed)) {
+    if (/^version:\s*['"]?1\.0['"]?\s*$/m.test(trimmed) && /^metadata:[ \t]*(?:\{|$)/m.test(trimmed)) {
       return 'lyricsfile';
     }
     if (/^\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]/m.test(trimmed)) {
