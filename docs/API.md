@@ -1243,9 +1243,9 @@ preserving `media-thumbnails/`, then removes stale database rows. The cleanup re
 PATCH /api/settings/
 ```
 
-Updates runtime settings immediately for new requests while the app is running.
-The validated values are also persisted to the `runtime_settings` table so they survive reloads
-and restarts when no explicit `.env` override is present.
+The app validates the whole update and persists it to the `runtime_settings` table before
+applying it to new requests. A validation error leaves both stored and active settings unchanged.
+Saved values survive restarts when no explicit `.env` override is present.
 This endpoint does not perform a live Demucs health probe; use `GET /api/settings/demucs-health`
 when an explicit availability check is needed.
 

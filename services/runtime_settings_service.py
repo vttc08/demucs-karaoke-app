@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 import sys
+from threading import Lock
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -35,6 +36,7 @@ from services.lyrics_provider_config import (
 from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
+_settings_write_lock = Lock()
 
 
 class RuntimeSettingsService:
@@ -298,29 +300,22 @@ class RuntimeSettingsService:
         self, payload: RuntimeSettingsUpdateRequest, db: Session | None = None
     ) -> RuntimeSettingsResponse:
         """Apply validated runtime setting updates."""
-        updated_fields: list[str] = []
-        snapshot: dict[str, object] = {}
+        updates: dict[str, object] = {}
 
         if payload.demucs_api_url is not None:
             value = payload.demucs_api_url.strip()
             if not value:
                 raise ValueError("demucs_api_url cannot be empty")
-            snapshot.setdefault("demucs_api_url", settings.demucs_api_url)
-            settings.demucs_api_url = value
-            updated_fields.append("demucs_api_url")
+            updates["demucs_api_url"] = value
 
         if payload.demucs_api_key is not None:
-            snapshot.setdefault("demucs_api_key", settings.demucs_api_key)
-            settings.demucs_api_key = payload.demucs_api_key.strip()
-            updated_fields.append("demucs_api_key")
+            updates["demucs_api_key"] = payload.demucs_api_key.strip()
 
         if payload.demucs_model is not None:
             model = payload.demucs_model.strip()
             if not model:
                 raise ValueError("demucs_model cannot be empty")
-            snapshot.setdefault("demucs_model", settings.demucs_model)
-            settings.demucs_model = model
-            updated_fields.append("demucs_model")
+            updates["demucs_model"] = model
 
         if payload.demucs_device is not None:
             device = payload.demucs_device.strip().lower()
@@ -329,9 +324,7 @@ class RuntimeSettingsService:
                     "demucs_device must be one of: "
                     + ", ".join(sorted(self.ALLOWED_DEMUCS_DEVICES))
                 )
-            snapshot.setdefault("demucs_device", settings.demucs_device)
-            settings.demucs_device = device
-            updated_fields.append("demucs_device")
+            updates["demucs_device"] = device
 
         if payload.demucs_output_format is not None:
             output_format = payload.demucs_output_format.strip().lower()
@@ -340,17 +333,13 @@ class RuntimeSettingsService:
                     "demucs_output_format must be one of: "
                     + ", ".join(sorted(self.ALLOWED_DEMUCS_OUTPUT_FORMATS))
                 )
-            snapshot.setdefault("demucs_output_format", settings.demucs_output_format)
-            settings.demucs_output_format = output_format
-            updated_fields.append("demucs_output_format")
+            updates["demucs_output_format"] = output_format
 
         if payload.demucs_mp3_bitrate is not None:
             bitrate = payload.demucs_mp3_bitrate
             if bitrate < 64 or bitrate > 320:
                 raise ValueError("demucs_mp3_bitrate must be between 64 and 320")
-            snapshot.setdefault("demucs_mp3_bitrate", settings.demucs_mp3_bitrate)
-            settings.demucs_mp3_bitrate = bitrate
-            updated_fields.append("demucs_mp3_bitrate")
+            updates["demucs_mp3_bitrate"] = bitrate
 
         if payload.separation_backend is not None:
             backend = payload.separation_backend.strip().lower()
@@ -359,9 +348,7 @@ class RuntimeSettingsService:
                     "separation_backend must be one of: "
                     + ", ".join(sorted(self.ALLOWED_SEPARATION_BACKENDS))
                 )
-            snapshot.setdefault("separation_backend", settings.separation_backend)
-            settings.separation_backend = backend
-            updated_fields.append("separation_backend")
+            updates["separation_backend"] = backend
 
         if payload.sherpa_spleeter_model is not None:
             model = payload.sherpa_spleeter_model.strip().lower()
@@ -370,9 +357,7 @@ class RuntimeSettingsService:
                     "sherpa_spleeter_model must be one of: "
                     + ", ".join(sorted(self.ALLOWED_SHERPA_SPLEETER_MODELS))
                 )
-            snapshot.setdefault("sherpa_spleeter_model", settings.sherpa_spleeter_model)
-            settings.sherpa_spleeter_model = model
-            updated_fields.append("sherpa_spleeter_model")
+            updates["sherpa_spleeter_model"] = model
 
         if payload.demucs_direct_media_max_mb is not None:
             max_mb = payload.demucs_direct_media_max_mb
@@ -382,11 +367,7 @@ class RuntimeSettingsService:
                     "demucs_direct_media_max_mb must be between "
                     f"{min_mb} and {max_mb_allowed}"
                 )
-            snapshot.setdefault(
-                "demucs_direct_media_max_mb", settings.demucs_direct_media_max_mb
-            )
-            settings.demucs_direct_media_max_mb = max_mb
-            updated_fields.append("demucs_direct_media_max_mb")
+            updates["demucs_direct_media_max_mb"] = max_mb
 
         if payload.demucs_poll_interval_seconds is not None:
             poll_interval = float(payload.demucs_poll_interval_seconds)
@@ -396,64 +377,40 @@ class RuntimeSettingsService:
                     "demucs_poll_interval_seconds must be between "
                     f"{min_seconds} and {max_seconds}"
                 )
-            snapshot.setdefault(
-                "demucs_poll_interval_seconds", settings.demucs_poll_interval_seconds
-            )
-            settings.demucs_poll_interval_seconds = poll_interval
-            updated_fields.append("demucs_poll_interval_seconds")
+            updates["demucs_poll_interval_seconds"] = poll_interval
 
         if payload.whisperx_transcription_model is not None:
             transcription_model = payload.whisperx_transcription_model.strip()
             if not transcription_model:
                 raise ValueError("whisperx_transcription_model cannot be empty")
-            snapshot.setdefault(
-                "whisperx_transcription_model", settings.whisperx_transcription_model
-            )
-            settings.whisperx_transcription_model = transcription_model
-            updated_fields.append("whisperx_transcription_model")
+            updates["whisperx_transcription_model"] = transcription_model
 
         if payload.whisperx_align_language is not None:
             align_language = payload.whisperx_align_language.strip().lower()
-            snapshot.setdefault("whisperx_align_language", settings.whisperx_align_language)
-            settings.whisperx_align_language = align_language or ""
-            updated_fields.append("whisperx_align_language")
+            updates["whisperx_align_language"] = align_language or ""
 
         if payload.whisperx_detect_language is not None:
-            snapshot.setdefault("whisperx_detect_language", settings.whisperx_detect_language)
-            settings.whisperx_detect_language = payload.whisperx_detect_language
-            updated_fields.append("whisperx_detect_language")
+            updates["whisperx_detect_language"] = payload.whisperx_detect_language
 
         if payload.whisperx_use_synced_lyrics is not None:
-            snapshot.setdefault(
-                "whisperx_use_synced_lyrics", settings.whisperx_use_synced_lyrics
-            )
-            settings.whisperx_use_synced_lyrics = payload.whisperx_use_synced_lyrics
-            updated_fields.append("whisperx_use_synced_lyrics")
+            updates["whisperx_use_synced_lyrics"] = payload.whisperx_use_synced_lyrics
 
         if payload.whisperx_preload_models is not None:
             preload_models = payload.whisperx_preload_models.strip()
-            snapshot.setdefault("whisperx_preload_models", settings.whisperx_preload_models)
-            settings.whisperx_preload_models = preload_models
-            updated_fields.append("whisperx_preload_models")
+            updates["whisperx_preload_models"] = preload_models
 
         if payload.ytdlp_path is not None:
             ytdlp_input = payload.ytdlp_path.strip()
             if not ytdlp_input:
                 raise ValueError("ytdlp_path cannot be empty")
-            snapshot.setdefault("ytdlp_path", settings.ytdlp_path)
-            settings.ytdlp_path = self._resolve_executable_path(ytdlp_input)
-            updated_fields.append("ytdlp_path")
+            updates["ytdlp_path"] = self._resolve_executable_path(ytdlp_input)
 
         if payload.ytdlp_deno_path is not None:
-            snapshot.setdefault("ytdlp_deno_path", settings.ytdlp_deno_path)
-            settings.ytdlp_deno_path = payload.ytdlp_deno_path.strip()
-            updated_fields.append("ytdlp_deno_path")
+            updates["ytdlp_deno_path"] = payload.ytdlp_deno_path.strip()
 
         if payload.ytdlp_proxy_url is not None:
             proxy = self._validate_proxy_url(payload.ytdlp_proxy_url)
-            snapshot.setdefault("ytdlp_proxy_url", settings.ytdlp_proxy_url)
-            settings.ytdlp_proxy_url = proxy
-            updated_fields.append("ytdlp_proxy_url")
+            updates["ytdlp_proxy_url"] = proxy
 
         if payload.ytdlp_video_resolution is not None:
             resolution = payload.ytdlp_video_resolution.strip().lower()
@@ -462,9 +419,7 @@ class RuntimeSettingsService:
                     "ytdlp_video_resolution must be one of: "
                     + ", ".join(sorted(self.ALLOWED_YTDLP_VIDEO_RESOLUTIONS))
                 )
-            snapshot.setdefault("ytdlp_video_resolution", settings.ytdlp_video_resolution)
-            settings.ytdlp_video_resolution = resolution
-            updated_fields.append("ytdlp_video_resolution")
+            updates["ytdlp_video_resolution"] = resolution
 
         if payload.ytdlp_video_codec is not None:
             video_codec = payload.ytdlp_video_codec.strip().lower()
@@ -473,60 +428,37 @@ class RuntimeSettingsService:
                     "ytdlp_video_codec must be blank or one of: "
                     + ", ".join(sorted(value for value in self.ALLOWED_YTDLP_VIDEO_CODECS if value))
                 )
-            snapshot.setdefault("ytdlp_video_codec", settings.ytdlp_video_codec)
-            settings.ytdlp_video_codec = video_codec
-            updated_fields.append("ytdlp_video_codec")
+            updates["ytdlp_video_codec"] = video_codec
 
         if payload.concurrent_ytdlp_search_enabled is not None:
-            snapshot.setdefault(
-                "concurrent_ytdlp_search_enabled", settings.concurrent_ytdlp_search_enabled
-            )
-            settings.concurrent_ytdlp_search_enabled = payload.concurrent_ytdlp_search_enabled
-            updated_fields.append("concurrent_ytdlp_search_enabled")
+            updates["concurrent_ytdlp_search_enabled"] = payload.concurrent_ytdlp_search_enabled
 
         if payload.lyrics_provider_netease_enabled is not None:
-            snapshot.setdefault(
-                "lyrics_provider_netease_enabled", settings.lyrics_provider_netease_enabled
-            )
-            settings.lyrics_provider_netease_enabled = payload.lyrics_provider_netease_enabled
-            updated_fields.append("lyrics_provider_netease_enabled")
+            updates["lyrics_provider_netease_enabled"] = payload.lyrics_provider_netease_enabled
 
         if payload.lyrics_provider_lrclib_enabled is not None:
-            snapshot.setdefault(
-                "lyrics_provider_lrclib_enabled", settings.lyrics_provider_lrclib_enabled
-            )
-            settings.lyrics_provider_lrclib_enabled = payload.lyrics_provider_lrclib_enabled
-            updated_fields.append("lyrics_provider_lrclib_enabled")
+            updates["lyrics_provider_lrclib_enabled"] = payload.lyrics_provider_lrclib_enabled
 
         if payload.lyrics_provider_primary is not None:
             primary = payload.lyrics_provider_primary.strip()
             if not primary:
                 raise ValueError("lyrics_provider_primary cannot be empty")
-            snapshot.setdefault("lyrics_provider_primary", settings.lyrics_provider_primary)
-            settings.lyrics_provider_primary = primary
-            updated_fields.append("lyrics_provider_primary")
+            updates["lyrics_provider_primary"] = primary
 
         if payload.lyrics_provider_order is not None:
             order = normalize_provider_order([item.model_dump() for item in payload.lyrics_provider_order])
-            snapshot.setdefault("lyrics_provider_order", settings.lyrics_provider_order)
-            settings.lyrics_provider_order = serialize_provider_order(order)
-            updated_fields.append("lyrics_provider_order")
+            updates["lyrics_provider_order"] = serialize_provider_order(order)
             # Keep the legacy built-in toggles in step so older readers agree.
             for entry in order:
                 toggle = LEGACY_PROVIDER_TOGGLES.get(entry.name)
-                if toggle and getattr(settings, toggle) != entry.enabled:
-                    snapshot.setdefault(toggle, getattr(settings, toggle))
-                    setattr(settings, toggle, entry.enabled)
-                    if toggle not in updated_fields:
-                        updated_fields.append(toggle)
+                if toggle:
+                    updates[toggle] = entry.enabled
 
         if payload.ffmpeg_path is not None:
             ffmpeg_input = payload.ffmpeg_path.strip()
             if not ffmpeg_input:
                 raise ValueError("ffmpeg_path cannot be empty")
-            snapshot.setdefault("ffmpeg_path", settings.ffmpeg_path)
-            settings.ffmpeg_path = self._resolve_executable_path(ffmpeg_input)
-            updated_fields.append("ffmpeg_path")
+            updates["ffmpeg_path"] = self._resolve_executable_path(ffmpeg_input)
 
         if payload.ffmpeg_audio_codec is not None:
             audio_codec = payload.ffmpeg_audio_codec.strip().lower()
@@ -535,55 +467,38 @@ class RuntimeSettingsService:
                     "ffmpeg_audio_codec must be blank or one of: "
                     + ", ".join(sorted(value for value in self.ALLOWED_FFMPEG_AUDIO_CODECS if value))
                 )
-            snapshot.setdefault("ffmpeg_audio_codec", settings.ffmpeg_audio_codec)
-            settings.ffmpeg_audio_codec = audio_codec
-            updated_fields.append("ffmpeg_audio_codec")
+            updates["ffmpeg_audio_codec"] = audio_codec
 
         if payload.media_path is not None:
             media_path_input = payload.media_path.strip()
             if not media_path_input:
                 raise ValueError("media_path cannot be empty")
-            snapshot.setdefault("media_path", settings.media_path)
-            settings.media_path = Path(media_path_input)
-            updated_fields.append("media_path")
+            updates["media_path"] = Path(media_path_input)
 
         if payload.cache_path is not None:
             cache_path_input = payload.cache_path.strip()
             if not cache_path_input:
                 raise ValueError("cache_path cannot be empty")
-            snapshot.setdefault("cache_path", settings.cache_path)
-            settings.cache_path = Path(cache_path_input)
-            updated_fields.append("cache_path")
+            updates["cache_path"] = Path(cache_path_input)
 
         if payload.stage_qr_url is not None:
-            snapshot.setdefault("stage_qr_url", settings.stage_qr_url)
-            settings.stage_qr_url = payload.stage_qr_url.strip()
-            updated_fields.append("stage_qr_url")
+            updates["stage_qr_url"] = payload.stage_qr_url.strip()
 
         if payload.stage_lobby_media_path is not None:
-            snapshot.setdefault("stage_lobby_media_path", settings.stage_lobby_media_path)
-            settings.stage_lobby_media_path = payload.stage_lobby_media_path.strip()
-            updated_fields.append("stage_lobby_media_path")
+            updates["stage_lobby_media_path"] = payload.stage_lobby_media_path.strip()
 
         if payload.stage_vocals_volume_default is not None:
             default_volume = float(payload.stage_vocals_volume_default)
             if default_volume < 0.0 or default_volume > 1.0:
                 raise ValueError("stage_vocals_volume_default must be between 0.0 and 1.0")
-            snapshot.setdefault(
-                "stage_vocals_volume_default", settings.stage_vocals_volume_default
-            )
-            settings.stage_vocals_volume_default = default_volume
-            updated_fields.append("stage_vocals_volume_default")
+            updates["stage_vocals_volume_default"] = default_volume
 
-        try:
-            settings.ensure_paths()
-            if db is not None and updated_fields:
-                self._persist_settings(db, updated_fields)
-        except Exception:
-            for field_name, previous_value in snapshot.items():
-                setattr(settings, field_name, previous_value)
-            settings.ensure_paths()
-            raise
+        with _settings_write_lock:
+            settings.model_copy(update=updates).ensure_paths()
+            if db is not None and updates:
+                self._persist_settings(db, updates)
+            for field_name, value in updates.items():
+                setattr(settings, field_name, value)
 
         # Saving settings is intentionally independent from remote service health. The
         # dedicated health endpoint is used when an admin explicitly asks for a check.
@@ -703,19 +618,18 @@ class RuntimeSettingsService:
         else:
             raise ValueError(f"Unknown persisted runtime setting: {field_name}")
 
-    def _serialize_persisted_setting(self, field_name: str) -> str:
-        """Serialize the current in-memory setting value for persistence."""
-        value = getattr(settings, field_name)
+    def _serialize_persisted_setting(self, value: object) -> str:
+        """Serialize the validated setting value for persistence."""
         if isinstance(value, Path):
             return str(value)
         if isinstance(value, bool):
             return "true" if value else "false"
         return str(value)
 
-    def _persist_settings(self, db: Session, field_names: list[str]) -> None:
+    def _persist_settings(self, db: Session, updates: dict[str, object]) -> None:
         """Upsert the selected runtime settings into the database."""
-        for field_name in field_names:
-            persisted_value = self._serialize_persisted_setting(field_name)
+        for field_name, value in updates.items():
+            persisted_value = self._serialize_persisted_setting(value)
             row = db.get(RuntimeSetting, field_name)
             if row is None:
                 row = RuntimeSetting(key=field_name, value=persisted_value)
