@@ -30,9 +30,9 @@ Busca la consulta original y una variante de karaoke al mismo tiempo. Puede devo
 
 ### Proveedores de letras
 
-Active o desactive los proveedores de letras integrados:
+La lista muestra los proveedores integrados (Musixmatch, NetEase y LRCLIB) y los [proveedores personalizados](custom-lyrics-provider.md) que haya instalado.
 
-- **Letras de NetEase**
-- **Letras de LRCLIB**
+- **Proveedor predeterminado**. Elíjalo en el menú desplegable. Se consulta primero y, si encuentra letras, se usan directamente. El proveedor predeterminado es Musixmatch, que requiere `MUSIXMATCH_TOKEN`.
+- **Proveedores de respaldo**. Si el proveedor predeterminado no encuentra nada, se consulta a los proveedores marcados de arriba abajo, en grupos de tres. En cuanto un grupo encuentra una letra sincronizada que cumple los criterios, se omiten los demás proveedores. Use las flechas para subir los proveedores en los que más confía. Desmarque un proveedor si no está disponible o prefiere omitirlo.
 
-Desactive un proveedor cuando no esté disponible o cuando no desee utilizarlo durante las búsquedas de letras.
+Si un proveedor tarda demasiado o falla, queda en pausa durante 30 segundos. Si sigue fallando, la pausa aumenta hasta 5 minutos. La etiqueta **En pausa** muestra cuánto tiempo queda. **Requiere token** indica que el proveedor aún no está configurado y se omitirá.

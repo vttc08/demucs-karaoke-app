@@ -98,3 +98,32 @@ def test_lyrics_resolve_not_found_honours_infer_false(client, monkeypatch):
         "Typed Artist",
         "input",
     )
+
+
+def test_lyrics_providers_endpoint_lists_effective_order_for_admin(client, monkeypatch, tmp_path):
+    """Admin settings list built-in and custom providers in effective order."""
+    from config import settings
+
+    provider_file = tmp_path / "mine.py"
+    provider_file.write_text(
+        "class LyricsProvider:\n    name = 'mine'\n    timeout_seconds = 8\n\n"
+        "    async def fetch(self, inferred_song, **kwargs):\n        return None\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(settings, "musixmatch_token", "")
+    monkeypatch.setattr(settings, "lyrics_provider_custom_paths", str(provider_file))
+    monkeypatch.setattr(settings, "lyrics_provider_order", '[{"name": "mine"}, {"name": "lrclib", "enabled": false}]')
+    monkeypatch.setattr(settings, "lyrics_provider_primary", "mine")
+
+    assert client.get("/api/lyrics/providers").status_code in {401, 403}
+
+    authenticate_admin_client(client)
+    response = client.get("/api/lyrics/providers")
+
+    assert response.status_code == 200
+    rows = {row["name"]: row for row in response.json()}
+    assert [row["name"] for row in response.json()] == ["mine", "lrclib", "musixmatch", "netease"]
+    assert rows["mine"]["kind"] == "custom" and rows["mine"]["primary"] is True
+    assert rows["mine"]["timeout_seconds"] == 8.0
+    assert rows["lrclib"]["enabled"] is False
+    assert rows["musixmatch"]["configured"] is False

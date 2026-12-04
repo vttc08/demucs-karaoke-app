@@ -53,6 +53,15 @@ class LyricsProvider:
 - `fetch(...)` 会接收规范化的歌曲元数据 `inferred_song`。
 - 加载器还会传入 `title`、`artist` 等关键字提示，因此自定义实现应接受 `**kwargs`，即使不使用这些参数。
 - 如果提供商找不到匹配结果，必须返回 `None`。
+- 可选类属性 `timeout_seconds` 指定应用等待 `fetch(...)` 返回的最长时间，默认是 5 秒。如果超时或抛出异常，该提供商会暂停 30 秒。连续失败时暂停时间逐次翻倍，最长为 5 分钟。暂停期间不会调用该提供商。
+- 可选方法 `is_configured()` 可以在缺少 API 密钥等情况下返回 `False`，让应用跳过该提供商。
+
+## 查询顺序、默认来源和重新加载 { #order-primary-provider-and-reloading }
+
+- 在**设置 > 下载 > 歌词来源**中，自定义提供商与内置的 `musixmatch`、`netease` 和 `lrclib` 一起列出。在下拉菜单中选择**默认来源**，然后在**备用来源**中勾选其他需要的来源并调整顺序。
+- 应用首先单独查询默认来源，只要找到歌词就会使用。若无结果，应用会按列表顺序查询其余已启用的来源，每次最多三个。如果目前得分最高的结果是同步歌词且得分达到 100，就会停止查询。把你最信任的备用来源排在前面。
+- 如果自定义提供商的 `name` 与内置提供商相同（例如 `name = "musixmatch"`），它会**替换**该内置提供商。内置提供商失效时，你可以用这种方式修复，无需等待应用更新。
+- 修改磁盘上的提供商文件后，应用会在下一次查询歌词时自动重新加载，无需重启。
 
 ## 函数输入：`InferredSong` { #function-input-inferredsong }
 
@@ -77,6 +86,7 @@ class LyricsProvider:
 - `provider_score`：应用比较多个备用匹配结果时使用的内部置信度分数。
     - 取值范围为 0 到 250，分数越高越优先。
 - `provider_details`：用于调试或未来扩展的可选额外元数据。
+- `isrc`：可选的录音标识码（ISRC）。应用可以用它查找带逐词时间戳的 TTML 歌词（见下文）。
 - `alternatives`：可选的 `LyricsAlternative` 元组。当提供商可以提供同一结果的其他格式时，可以使用此字段。基础歌词仍然是处理时的安全默认值；界面可以选择 TTML 替代版本，同时保留基础 LRC，以便需要时降级。
 
 带有可选 TTML 升级的提供商示例：
@@ -108,6 +118,59 @@ class LyricsProvider:
 ```
 
 内置的 Musixmatch 提供商使用此接口实现可选的 TTML 升级。如果升级失败，应用会将其视为缺少替代版本，因此基础歌词结果仍然可用。
+
+### 支持的替代格式 { #supported-alternative-formats }
+
+| `format` | 内容 | 要求 |
+|---|---|---|
+| `ttml` | 原始 TTML XML | 每行歌词都需要带有 `begin` 和 `end` 的逐词 `<span>` |
+| `lyricsfile` | LRCLIB 提供的原始 [Lyricsfile 1.0](https://github.com/tranxuanthang/lyricsfile/blob/main/SPECIFICATION.md) YAML | 每行歌词和该行 `words` 列表中的每个词都要有各自的 `start_ms` |
+| `auto` | 上述任一格式 | 应用会根据内容识别格式 |
+
+直接返回原始文本即可。查询歌词时，应用会检查替代版本，跳过格式未知或缺少逐词时间戳的版本，基础歌词仍然可用。保存歌曲时，应用会将选中的逐词同步版本转换为自己的 JSON 歌词格式。
+
+Lyricsfile 最多可包含 262,144 个字符，嵌套深度最多为 32 层。请勿使用 YAML 别名或合并键。
+
+返回 Lyricsfile 替代版本的示例：
+
+```python
+from services.lyrics_types import InferredSong, LyricsAlternative, LyricsPayload
+
+
+class LyricsProvider:
+    name = "my-lrclib-mirror"
+
+    async def fetch(self, inferred_song: InferredSong, **kwargs):
+        row = ...  # your API response
+        alternatives = ()
+        if row.get("lyricsfile"):
+            alternatives = (
+                LyricsAlternative(
+                    lyrics=row["lyricsfile"],  # raw YAML string
+                    format="lyricsfile",
+                    provider=self.name,
+                    is_synced=True,
+                ),
+            )
+        return LyricsPayload(
+            lyrics=row["syncedLyrics"],
+            is_synced=True,
+            provider=self.name,
+            inferred_song=inferred_song,
+            provider_score=120,
+            alternatives=alternatives,
+        )
+```
+
+### 通过 ISRC 免费获取 TTML 歌词 { #free-ttml-upgrade-by-isrc }
+
+如果已有同步歌词、尚无逐词同步版本，且你的来源知道录音的 ISRC，可以在 `LyricsPayload` 上设置 `isrc="USUM72403305"`。当这个结果被选中时，应用会用该 ISRC 从 `LYRICS_TTML_STORAGE_URL` 获取逐词同步的 TTML，并在找到时提供升级选项。如果由提供商自行查询，即使返回 `None`，也应在结果上设置 `isrc_ttml_attempted=True`，以免重复请求同一录音。
+
+```python
+from services.lyrics_upgrades import fetch_ttml_by_isrc
+
+ttml = await fetch_ttml_by_isrc("USUM72403305")  # None when unavailable
+```
 
 ## 实现说明 { #implementation-notes }
 
@@ -151,4 +214,4 @@ class LyricsProvider:
 - `is_synced` 为 `False` 时表示纯文本歌词，为 `True` 时表示歌词包含时间戳。
 - 不要返回歌词为空的 `LyricsPayload`；这种情况下应返回 `None`。
 - 如果希望应用将你的提供商作为备用来源考虑，请不要返回空分数或 0 分，使用 1 分或更高分数。
-- 可以使用最高分 250，这样应用会始终优先选择你的提供商，而不是其他提供商。
+- 备用匹配结果的最高分为 250。如果默认来源已找到歌词，应用会直接使用它；排在后面的备用提供商也可能不会被查询。

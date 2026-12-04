@@ -2,6 +2,19 @@ from .common import *
 
 
 
+def test_rejected_provider_order_preserves_primary(client):
+    authenticate_admin_client(client)
+    original = client.get("/api/settings/").json()["lyrics_provider_primary"]
+    response = client.patch("/api/settings/", json={
+        "lyrics_provider_primary": "netease",
+        "lyrics_provider_order": [{"name": " "}],
+    })
+    assert response.status_code == 400
+    assert client.get("/api/settings/").json()["lyrics_provider_primary"] == original
+    with TestingSessionLocal() as db:
+        assert db.get(RuntimeSetting, "lyrics_provider_primary") is None
+
+
 def test_get_runtime_settings(client):
     """Runtime settings endpoint should return current values."""
     authenticate_admin_client(client)

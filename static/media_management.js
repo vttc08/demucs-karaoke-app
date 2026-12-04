@@ -320,7 +320,7 @@ function updateMediaEditLyricsControls() {
     const isSynced = Boolean(isEnabled && state.format === "json");
     const isLocked = Boolean(isSynced || isCdg);
     const hasText = Boolean((state.text || "").trim());
-    const ttmlLyrics = state.format === "ttml";
+    const ttmlLyrics = LyricsManager.isWordSyncedFormat(state.format);
     const canAlign = Boolean(isEnabled && hasText && !isLocked && !ttmlLyrics && demucsHealth.healthy);
     if (!canAlign && state.processLyricsLines) {
         lyricsManager.setLineProcessingSettings(false);

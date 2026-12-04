@@ -789,3 +789,15 @@ def test_app_startup_triggers_media_scan():
             assert response.status_code == 200
 
     assert mock_scan.called
+
+
+def test_static_assets_force_revalidation(client):
+    """App scripts must revalidate so an update never pairs new HTML with stale JS."""
+    response = client.get("/static/settings.js")
+
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-cache"
+    etag = response.headers["etag"]
+
+    revalidated = client.get("/static/settings.js", headers={"If-None-Match": etag})
+    assert revalidated.status_code == 304

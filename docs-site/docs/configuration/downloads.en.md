@@ -30,9 +30,9 @@ Search the original query and a karaoke variant at the same time. This can retur
 
 ### Lyrics providers
 
-Enable or disable the built-in lyrics providers:
+This list shows every lyrics provider: the built-in ones (Musixmatch, NetEase, LRCLIB) and any [custom providers](custom-lyrics-provider.md) you have installed.
 
-- **NetEase lyrics**
-- **LRCLIB lyrics**
+- **Default provider**: pick it from the dropdown. It is tried first, and if it finds lyrics they are used straight away. By default this is Musixmatch, which needs `MUSIXMATCH_TOKEN`.
+- **Backup providers**: if the default finds nothing, the ticked providers in this list are tried from top to bottom, 3 at a time. Once a group finds good synced lyrics, the rest are skipped. Use the arrows to move the providers you trust most to the top, and untick a provider when it is unavailable or you do not want it used.
 
-Disable a provider when it is unavailable or when you do not want it used during lyrics searches.
+A provider that is too slow or fails is paused for a short time (30 seconds, growing to 5 minutes if it keeps failing). While paused it shows a "cooling down" badge. A "needs token" badge means the provider is not set up and will be skipped.

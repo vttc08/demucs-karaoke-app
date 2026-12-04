@@ -40,11 +40,11 @@ WhisperX ha bisogno dei testi per sincronizzarli con la musica. L'applicazione l
 - Puoi anche caricare un file di testo `.lrc` o `.txt`.
 - Se necessario, correggi i testi prima di aggiungere il brano alla coda.
 
-??? tip "Convertire i testi LRC in TTML"
+??? tip "Aggiornare i testi LRC"
 
-    Per alcuni brani è possibile ottenere una versione TTML (Timed Text Markup Language), spesso da Apple Music. Il TTML contiene già la sincronizzazione parola per parola e può fornire tempi precisi senza dover usare WhisperX.
+    Per alcuni brani puoi passare a testi sincronizzati parola per parola in formato TTML (Timed Text Markup Language), spesso da Apple Music, oppure in formato Lyricsfile, se la voce in LRCLIB contiene i tempi delle singole parole. Entrambi i formati offrono una sincronizzazione precisa per il karaoke senza dover usare WhisperX.
 
-    Se il recupero non riesce o restituisce testi errati, usa il risultato standard.
+    Nell'editor dei testi, seleziona **Aggiorna LRC** per usare la sincronizzazione parola per parola. Se il testo o i tempi non corrispondono alla tua registrazione, seleziona **Ripristina LRC** per tornare alla versione precedente.
 
 ### 4. Elaborare il brano {#4-process-the-song}
 
@@ -181,9 +181,9 @@ Usa [Sherpa+Spleeter](../configuration/karaoke-processing.md#separation-backend)
 - Sherpa+Spleeter funziona bene sulla CPU ed è molto più veloce di Demucs.
 - La qualità della separazione è inferiore a quella di Demucs.
 
-### Passaggio al testo TTML {#ttml-lyrics-upgrade}
+### Aggiornamento ai testi sincronizzati parola per parola {#ttml-lyrics-upgrade}
 
-Non esiste un'alternativa semplice a WhisperX per i dispositivi con la sola CPU. La separazione di un brano di tre minuti può richiedere da uno a due minuti. Per alcuni brani, però, è disponibile una versione TTML dei testi. Il TTML contiene già la sincronizzazione parola per parola e non richiede l'elaborazione con WhisperX.
+Non esiste un'alternativa semplice a WhisperX per i dispositivi con la sola CPU. La separazione di un brano di tre minuti può richiedere da uno a due minuti. Per alcuni brani è disponibile una versione dei testi sincronizzata parola per parola in formato TTML o Lyricsfile da LRCLIB. Entrambi i formati includono già i tempi delle singole parole e permettono di saltare l'elaborazione con WhisperX.
 
 I timestamp TTML si basano in genere sulla versione ufficiale del brano, non su una specifica versione del video. Non sono quindi adatti ai video musicali con introduzioni, finali o altre modifiche: i testi potrebbero risultare fuori sincrono. Usa il TTML per video che mantengono la durata originale del brano o per file MP3 caricati; usa WhisperX se il video contiene sezioni aggiuntive.
 

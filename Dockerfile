@@ -98,7 +98,7 @@ COPY static/ ./static/
 COPY templates/ ./templates/
 COPY scripts/ ./scripts/
 COPY --from=dependencies /tmp/yt-dlp /usr/local/share/yt-dlp
-COPY config.py database.py logging_config.py main.py middleware.py models.py ./
+COPY config.py database.py logging_config.py main.py middleware.py models.py static_files.py ./
 # The generated site is produced above instead of relying on the ignored local
 # static/docs/ directory being included in a clean checkout.
 COPY --from=docs /build/static/docs ./static/docs/

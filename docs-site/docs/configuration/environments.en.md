@@ -59,9 +59,11 @@ The following variables configure the main FastAPI application.
 | `LRCLIB_API_KEY` | empty | Optional API key of a server-side LRCLIB application. Raises the rate limit much further. Keep it secret. If LRCLIB rejects the ID or key, the app logs a warning and continues without them. |
 | `LYRICS_TTML_STORAGE_URL` | `https://lyrics-storage.binimum.org` | Service URL used for optional TTML upgrades to supported synced lyrics. |
 | `LYRICS_TTML_UPGRADE_TIMEOUT_SECONDS` | `3.0` | Maximum time to wait for a TTML upgrade. The original lyrics result remains available if the upgrade times out. |
-| `LYRICS_PROVIDER_CUSTOM_PATHS` | empty | Optional comma-separated list of Python files or directories containing custom lyrics-provider modules. Directories are scanned for top-level `.py` files. |
-| `LYRICS_PROVIDER_NETEASE_ENABLED` | `true` | Enables the NetEase lyrics provider. |
-| `LYRICS_PROVIDER_LRCLIB_ENABLED` | `true` | Enables the LRCLIB lyrics provider. |
+| `LYRICS_PROVIDER_CUSTOM_PATHS` | empty | Optional comma-separated list of Python files or directories containing custom lyrics-provider modules. Directories are scanned for top-level `.py` files, and files are reloaded when they change. |
+| `LYRICS_PROVIDER_PRIMARY` | `musixmatch` | Provider tried first. Usually set in **Settings > Downloads > Lyrics Providers**. |
+| `LYRICS_PROVIDER_ORDER` | empty | JSON list of `{"name": ..., "enabled": ...}` setting the order of the other providers. Usually set in Settings. |
+| `LYRICS_PROVIDER_NETEASE_ENABLED` | `true` | Enables the NetEase lyrics provider. `false` disables it even when it is enabled in the provider list. |
+| `LYRICS_PROVIDER_LRCLIB_ENABLED` | `true` | Enables the LRCLIB lyrics provider. `false` disables it even when it is enabled in the provider list. |
 
 ### Song title and artist detection
 

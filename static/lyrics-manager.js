@@ -119,9 +119,18 @@ class LyricsManager {
    * Infer lyrics format from text content
    * Returns 'lrc' if synced (contains [MM:SS.mmm] timestamps), otherwise 'txt'
    */
+  static isWordSyncedFormat(format) {
+    // Word-timed transport formats (see services/timed_lyrics_formats.py): saved as
+    // canonical JSON, and they skip WhisperX alignment.
+    return format === 'ttml' || format === 'lyricsfile';
+  }
+
   static inferFormat(text) {
     const trimmed = (text || '').trim();
     if (!trimmed) return 'txt';
+    if (/^version:\s*['"]?1\.0['"]?\s*$/m.test(trimmed) && /^metadata:[ \t]*(?:\{|$)/m.test(trimmed)) {
+      return 'lyricsfile';
+    }
     if (/^\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]/m.test(trimmed)) {
       return 'lrc';
     }
@@ -157,6 +166,7 @@ class LyricsManager {
     if (lower.endsWith('.json')) return 'json';
     if (lower.endsWith('.lrc')) return 'lrc';
     if (lower.endsWith('.ttml')) return 'ttml';
+    if (lower.endsWith('.yaml') || lower.endsWith('.yml')) return 'lyricsfile';
     return 'txt';
   }
 
@@ -170,6 +180,7 @@ class LyricsManager {
       case 'lrc':
         return LyricsManager.t('lyrics.timed');
       case 'ttml':
+      case 'lyricsfile':
         return LyricsManager.t('lyrics.timed');
       case 'txt':
         return LyricsManager.t('lyrics.plain');
@@ -406,7 +417,7 @@ class LyricsManager {
       this.state.lyricsState = 'manual';
       this.state.format = LyricsManager.inferFormat(trimmedText);
       this.state.isSynced = this.state.format !== 'txt';
-      if (this.state.format === 'ttml') {
+      if (LyricsManager.isWordSyncedFormat(this.state.format)) {
         this.state.alignLyricsRequested = false;
         this.state.processLyricsLines = false;
       }
@@ -435,7 +446,7 @@ class LyricsManager {
       this.state.isSynced = this.state.format !== 'txt';
       this.state.provider = `upload:${file.name}`;
       this.state.lyricsState = 'manual';
-      if (this.state.format === 'ttml') {
+      if (LyricsManager.isWordSyncedFormat(this.state.format)) {
         this.state.alignLyricsRequested = false;
         this.state.processLyricsLines = false;
       }
@@ -456,7 +467,7 @@ class LyricsManager {
     this.state.isSynced = Boolean(alternative.is_synced);
     this.state.provider = alternative.provider || this.state.provider;
     this.state.lyricsState = 'resolved';
-    if (this.state.format === 'ttml') {
+    if (LyricsManager.isWordSyncedFormat(this.state.format)) {
       this.state.alignLyricsRequested = false;
       this.state.processLyricsLines = false;
     } else if (this.state.format === 'lrc' && this.state.isSynced) {

@@ -59,9 +59,11 @@ Las siguientes variables configuran la aplicación principal de FastAPI.
 | `LRCLIB_API_KEY` | vacío | Clave de API opcional de una aplicación LRCLIB del lado del servidor. Aumenta mucho más el límite de solicitudes. Manténgala en secreto. Si LRCLIB rechaza el ID o la clave, la aplicación registra una advertencia y continúa sin ellos. |
 | `LYRICS_TTML_STORAGE_URL` | `https://lyrics-storage.binimum.org` | URL del servicio usado para actualizaciones TTML opcionales de letras sincronizadas compatibles. |
 | `LYRICS_TTML_UPGRADE_TIMEOUT_SECONDS` | `3.0` | Tiempo máximo de espera para una actualización TTML. El resultado de letras original sigue disponible si vence el tiempo de espera. |
-| `LYRICS_PROVIDER_CUSTOM_PATHS` | vacío | Lista opcional, separada por comas, de archivos Python o directorios con módulos de proveedores de letras personalizados. Los directorios se exploran buscando archivos `.py` de nivel superior. |
-| `LYRICS_PROVIDER_NETEASE_ENABLED` | `true` | Activa el proveedor de letras NetEase. |
-| `LYRICS_PROVIDER_LRCLIB_ENABLED` | `true` | Activa el proveedor de letras LRCLIB. |
+| `LYRICS_PROVIDER_CUSTOM_PATHS` | vacío | Lista opcional, separada por comas, de archivos Python o directorios con módulos de proveedores de letras personalizados. Se buscan archivos `.py` en el nivel superior de cada directorio y se recargan cuando cambian. |
+| `LYRICS_PROVIDER_PRIMARY` | `musixmatch` | Proveedor que se consulta primero. Normalmente se configura en **Ajustes > Descargas > Letras Proveedores**. |
+| `LYRICS_PROVIDER_ORDER` | vacío | Lista JSON de elementos `{"name": ..., "enabled": ...}` que establece el orden de los demás proveedores. Normalmente se configura en Ajustes. |
+| `LYRICS_PROVIDER_NETEASE_ENABLED` | `true` | Activa el proveedor de letras NetEase. `false` lo desactiva aunque esté marcado en la lista de proveedores. |
+| `LYRICS_PROVIDER_LRCLIB_ENABLED` | `true` | Activa el proveedor de letras LRCLIB. `false` lo desactiva aunque esté marcado en la lista de proveedores. |
 
 ### Detección del título y del artista { #song-title-and-artist-detection }
 

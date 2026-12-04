@@ -42,9 +42,9 @@ WhisperX necesita la letra para crear la temporización de karaoke. La aplicaci�
 
 ??? tip "Mejorar letras LRC"
 
-    Algunas letras se pueden mejorar a TTML (Timed Text Markup Language), normalmente obtenido de Apple Music. TTML ya contiene letras sincronizadas palabra por palabra, puede proporcionar una temporización precisa para karaoke y evita el procesamiento de WhisperX.
+    Algunas letras se pueden mejorar con una versión sincronizada palabra por palabra en formato TTML (Timed Text Markup Language), que suele proceder de Apple Music, o en formato Lyricsfile, si la entrada de LRCLIB incluye marcas de tiempo por palabra. Ambos formatos ofrecen una sincronización precisa para karaoke y permiten omitir el procesamiento de WhisperX.
 
-    Si la mejora falla o devuelve una letra incorrecta, vuelve al resultado estándar de letras.
+    Selecciona **Mejorar LRC** en el editor de letras para usar la sincronización por palabra. Si la letra o los tiempos no coinciden con tu grabación, selecciona **Restaurar LRC** para volver a la versión anterior.
 
 ### 4. Procesa la canción { #4-process-the-song }
 
@@ -181,9 +181,9 @@ Usa [Sherpa+Spleeter](../configuration/karaoke-processing.md#separation-backend)
 - Sherpa+Spleeter funciona bien con CPU y es considerablemente más rápido que Demucs.
 - La calidad de separación no es tan buena como con Demucs.
 
-### Mejora de letras TTML { #ttml-lyrics-upgrade }
+### Mejoras de letras sincronizadas palabra por palabra { #ttml-lyrics-upgrade }
 
-No hay una alternativa sencilla a WhisperX que use solo CPU. Una canción típica de tres minutos puede tardar uno o dos minutos en separarse. Sin embargo, algunas canciones disponen de una mejora de letras TTML. TTML ya contiene letras sincronizadas palabra por palabra y omite el procesamiento de WhisperX.
+No hay una alternativa sencilla a WhisperX que use solo CPU. Una canción típica de tres minutos puede tardar uno o dos minutos en separarse. Para algunas canciones hay letras mejoradas en formato TTML o Lyricsfile de LRCLIB. Estas versiones ya incluyen marcas de tiempo por palabra y permiten omitir el procesamiento de WhisperX.
 
 Los tiempos de TTML son tiempos oficiales de letras musicales y normalmente coinciden con el lanzamiento original de la canción, no con una edición concreta del vídeo. No son adecuados para vídeos musicales con introducciones, finales u otras ediciones porque la letra puede desfasarse respecto al vídeo. Usa TTML para vídeos que no sean musicales y tengan la temporización de la canción original, o para MP3 cargados; usa WhisperX cuando el vídeo incluya secciones adicionales o modificadas.
 

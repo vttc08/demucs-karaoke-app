@@ -40,11 +40,11 @@ WhisperX nécessite des paroles pour créer le timing karaoké. L'application re
 - Vous pouvez également importer un fichier de paroles `.lrc` ou `.txt`.
 - Modifier les paroles si nécessaire avant d'ajouter la chanson à la file d'attente du karaoké.
 
-??? tip "Upgrade LRC lyrics"
+??? tip "Mettre à niveau les paroles LRC"
 
-    Certaines paroles peuvent être mises à niveau en TTML (Timed Text Markup Language), généralement provenant d'Apple Music. TTML contient déjà des paroles synchronisées par mots, qui peuvent fournir un timing précis du karaoké et sauter le traitement de WhisperX.
+    Certaines paroles sont disponibles dans une version synchronisée mot à mot, en TTML (Timed Text Markup Language), généralement fourni par Apple Music, ou au format Lyricsfile lorsque l’entrée LRCLIB comprend la synchronisation de chaque mot. Les deux formats offrent une synchronisation précise pour le karaoké et permettent de se passer du traitement WhisperX.
 
-    Si la mise à jour échoue ou renvoie les mauvaises paroles, revenez au résultat des paroles standard.
+    Dans l’éditeur de paroles, sélectionnez **Mettre à niveau le LRC** pour utiliser la synchronisation mot à mot. Si les paroles ou leur synchronisation ne correspondent pas à votre enregistrement, sélectionnez **Restaurer le LRC**.
 
 ### 4. Traiter la chanson { #4-process-the-song }
 
@@ -181,9 +181,9 @@ Utilisez [Sherpa+Spleeter](../configuration/karaoke-processing.md#separation-bac
 - Sherpa+Spleeter fonctionne bien sur un processeur et est significativement plus rapide que Demucs.
 - La qualité de séparation n'est pas aussi bonne que Demucs.
 
-### Mise à niveau des paroles TTML { #ttml-lyrics-upgrade }
+### Mise à niveau vers des paroles synchronisées mot à mot { #ttml-lyrics-upgrade }
 
-Il n'y a pas d'alternative simple au CPU seulement à WhisperX. Une chanson typique de trois minutes peut prendre une à deux minutes pour se séparer. Cependant, certaines chansons ont une mise à jour des paroles TTML disponible.
+Il n’existe pas de solution de remplacement simple à WhisperX pour les appareils qui utilisent uniquement le processeur. La séparation de la voix d’une chanson de trois minutes peut prendre une à deux minutes. Pour certaines chansons, une version TTML ou Lyricsfile de LRCLIB est disponible. Ces versions contiennent déjà la synchronisation mot à mot et permettent de se passer du traitement WhisperX.
 
 Les timings TTML sont des timings officiels de musique-lyriques, correspondant généralement à la sortie de la chanson originale plutôt qu'à une édition vidéo particulière. Ils ne sont pas adaptés pour les vidéos de musique avec des intros, outros, ou d'autres modifications parce que les paroles peuvent devenir offset de la vidéo. Utilisez TTML pour les vidéos non musicales avec le timing de la chanson originale ou pour les fichiers MP3 téléchargés; utilisez WhisperX lorsque la vidéo comprend des sections supplémentaires ou modifiées.
 

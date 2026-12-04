@@ -44,6 +44,10 @@ class LyricsPayload:
     provider_score: float | None = None
     provider_details: dict[str, Any] | None = None
     alternatives: tuple[LyricsAlternative, ...] = ()
+    # Optional recording ID; when set, the resolver can add a word-timed TTML
+    # upgrade from the lyrics-storage service (services.lyrics_upgrades).
+    isrc: Optional[str] = None
+    isrc_ttml_attempted: bool = False
 
 
 LyricsResult: TypeAlias = LyricsPayload | str | None

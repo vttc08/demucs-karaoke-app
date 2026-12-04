@@ -6,7 +6,6 @@ import importlib.util
 import inspect
 import logging
 import sys
-from functools import lru_cache
 from pathlib import Path
 from typing import Iterable
 
@@ -17,17 +16,30 @@ logger = logging.getLogger(__name__)
 
 _PROVIDER_CLASS_NAMES = ("LyricsProvider", "CustomLyricsProvider", "Provider")
 
+# provider file -> ((mtime_ns, size), providers loaded from that version of the file)
+_file_cache: dict[Path, tuple[tuple[int, int], tuple[lt.LyricsProvider, ...]]] = {}
+
 
 def load_custom_lyrics_providers(custom_paths: str | Iterable[str] | None = None) -> list[lt.LyricsProvider]:
     """Load user-defined lyrics providers from files or directories.
 
     Path values may be a comma-separated string or an iterable of paths.
     Directories are scanned for top-level ``*.py`` files in sorted order.
+
+    Files are re-scanned on every call but only re-imported when their
+    modification time changes, so edits to a custom provider take effect on
+    the next lookup without restarting the app.
     """
-    normalized_paths = tuple(_normalize_custom_paths(custom_paths))
-    if not normalized_paths:
-        return []
-    return list(_load_custom_lyrics_providers_cached(normalized_paths))
+    normalized_paths = _normalize_custom_paths(custom_paths)
+    providers: list[lt.LyricsProvider] = []
+    for path in normalized_paths:
+        providers.extend(_load_providers_from_path(path))
+    return providers
+
+
+def clear_custom_provider_cache() -> None:
+    """Forget loaded custom providers (tests)."""
+    _file_cache.clear()
 
 
 def _normalize_custom_paths(custom_paths: str | Iterable[str] | None) -> list[Path]:
@@ -52,14 +64,6 @@ def _normalize_custom_paths(custom_paths: str | Iterable[str] | None) -> list[Pa
     return paths
 
 
-@lru_cache(maxsize=32)
-def _load_custom_lyrics_providers_cached(paths: tuple[Path, ...]) -> tuple[lt.LyricsProvider, ...]:
-    providers: list[lt.LyricsProvider] = []
-    for path in paths:
-        providers.extend(_load_providers_from_path(path))
-    return tuple(providers)
-
-
 def _load_providers_from_path(path: Path) -> list[lt.LyricsProvider]:
     if not path.exists():
         logger.warning("Custom lyrics provider path does not exist path=%s", path)
@@ -79,7 +83,24 @@ def _load_providers_from_path(path: Path) -> list[lt.LyricsProvider]:
 
     providers: list[lt.LyricsProvider] = []
     for provider_file in provider_files:
-        providers.extend(_load_providers_from_file(provider_file))
+        providers.extend(_load_providers_from_file_cached(provider_file))
+    return providers
+
+
+def _load_providers_from_file_cached(provider_file: Path) -> list[lt.LyricsProvider]:
+    try:
+        stat = provider_file.stat()
+    except OSError:
+        _file_cache.pop(provider_file, None)
+        return []
+    signature = (stat.st_mtime_ns, stat.st_size)
+    cached = _file_cache.get(provider_file)
+    if cached is not None and cached[0] == signature:
+        return list(cached[1])
+    if cached is not None:
+        logger.info("Custom lyrics provider file changed; reloading file=%s", provider_file)
+    providers = _load_providers_from_file(provider_file)
+    _file_cache[provider_file] = (signature, tuple(providers))
     return providers
 
 

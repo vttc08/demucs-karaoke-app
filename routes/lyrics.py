@@ -1,13 +1,15 @@
 """API routes for lyrics resolution."""
 import logging
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from models import (
     ChineseLyricsTransformRequest,
     ChineseLyricsTransformResponse,
+    LyricsProviderStatus,
     LyricsResolveRequest,
     LyricsResolveResponse,
 )
+from routes.auth import require_admin_user
 from services.chinese_lyrics_service import ChineseLyricsService
 from services.lyrics_service import LyricsService
 from services.lyrics_types import InferredSong
@@ -41,6 +43,12 @@ def _lyrics_response_variants(payload):
         if alternative.lyrics.strip()
     )
     return payload.lyrics, base_format, payload.is_synced, variants
+
+
+@router.get("/providers", response_model=list[LyricsProviderStatus])
+def list_lyrics_providers(_admin=Depends(require_admin_user)):
+    """Built-in and custom lyrics providers in effective order (admin settings)."""
+    return lyrics_service.describe_providers()
 
 
 @router.post("/resolve", response_model=LyricsResolveResponse)

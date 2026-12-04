@@ -204,8 +204,13 @@ async def _main_async(channel: str | None = None) -> int:
         print("No sample titles available.")
         return 1
 
-    provider_chain = ", ".join(getattr(provider, "name", provider.__class__.__name__) for provider in service.providers)
-    print(f"Provider chain: {provider_chain}")
+    plan = service.build_provider_plan()
+    primary = plan.primary.name if plan.primary else "(none)"
+    fallbacks = ", ".join(
+        f"{entry.name}{' (custom)' if entry.is_custom else ''}" for entry in plan.fallbacks
+    )
+    print(f"Primary provider: {primary}")
+    print(f"Fallback providers: {fallbacks or '(none)'}")
     await _run_menu(service, sample_titles, channel=channel)
     return 0
 

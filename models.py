@@ -247,7 +247,7 @@ class QueueItemCreate(BaseModel):
     lyrics_text: Optional[str] = Field(
         default=None, max_length=MAX_INLINE_LYRICS_CHARS
     )
-    lyrics_format: Optional[Literal["lrc", "txt", "json", "ttml"]] = None
+    lyrics_format: Optional[Literal["lrc", "txt", "json", "ttml", "lyricsfile"]] = None
     align_lyrics: bool = False
     whisperx_align_language_override: Optional[str] = None
     process_lyrics_lines: bool = False
@@ -307,7 +307,7 @@ class LyricsAlternativeResponse(BaseModel):
     """An alternate lyrics representation available to the editor."""
 
     lyrics: str
-    format: Literal["lrc", "txt", "json", "ttml"]
+    format: Literal["lrc", "txt", "json", "ttml", "lyricsfile"]
     provider: str
     is_synced: bool = False
 
@@ -321,7 +321,7 @@ class LyricsResolveResponse(BaseModel):
     source: str
     provider: Optional[str] = None
     lyrics: Optional[str] = None
-    lyrics_format: Optional[Literal["lrc", "txt", "json", "ttml"]] = None
+    lyrics_format: Optional[Literal["lrc", "txt", "json", "ttml", "lyricsfile"]] = None
     is_synced: bool = False
     alternatives: list[LyricsAlternativeResponse] = Field(default_factory=list)
     detail: Optional[str] = None
@@ -469,6 +469,26 @@ class ProcessingTaskEventResponse(BaseModel):
     timestamp: datetime
 
 
+class LyricsProviderOrderItem(BaseModel):
+    """One entry of the ordered lyrics provider list."""
+
+    name: str = Field(min_length=1, max_length=100)
+    enabled: bool = True
+
+
+class LyricsProviderStatus(BaseModel):
+    """A lyrics provider in effective order, with live health."""
+
+    name: str
+    kind: Literal["builtin", "custom"]
+    enabled: bool
+    configured: bool
+    primary: bool
+    timeout_seconds: float
+    cooldown_seconds: float
+    last_error: Optional[str] = None
+
+
 class RuntimeSettingsResponse(BaseModel):
     """Runtime-editable application settings."""
 
@@ -497,6 +517,8 @@ class RuntimeSettingsResponse(BaseModel):
     concurrent_ytdlp_search_enabled: bool
     lyrics_provider_netease_enabled: bool
     lyrics_provider_lrclib_enabled: bool
+    lyrics_provider_primary: str
+    lyrics_provider_order: list[LyricsProviderOrderItem]
     ffmpeg_path: str
     ffmpeg_audio_codec: str
     media_path: str
@@ -532,6 +554,8 @@ class RuntimeSettingsUpdateRequest(BaseModel):
     concurrent_ytdlp_search_enabled: Optional[bool] = None
     lyrics_provider_netease_enabled: Optional[bool] = None
     lyrics_provider_lrclib_enabled: Optional[bool] = None
+    lyrics_provider_primary: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    lyrics_provider_order: Optional[list[LyricsProviderOrderItem]] = None
     ffmpeg_path: Optional[str] = None
     ffmpeg_audio_codec: Optional[str] = None
     media_path: Optional[str] = None
@@ -646,7 +670,7 @@ class DemucsRequest(BaseModel):
 
     audio_path: str
     lyrics_text: Optional[str] = None
-    lyrics_format: Optional[Literal["lrc", "txt", "json", "ttml"]] = None
+    lyrics_format: Optional[Literal["lrc", "txt", "json", "ttml", "lyricsfile"]] = None
     transcription_model: str = "tiny"
     align_language: Optional[str] = None
     detect_language: bool = False

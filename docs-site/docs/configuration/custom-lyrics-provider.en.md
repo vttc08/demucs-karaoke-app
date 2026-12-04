@@ -52,7 +52,16 @@ Requirements:
 - `fetch(...)` must be `async` (synchronous functions can be wrapped with `asyncio.to_thread`).
 - `fetch(...)` receives the normalized song metadata as `inferred_song`.
 - The loader also passes keyword hints such as `title` and `artist`, so custom implementations should accept `**kwargs` even if they do not use them.
-- If a provider cannot find a match, it must return `None`. 
+- If a provider cannot find a match, it must return `None`.
+- Optional `timeout_seconds` class attribute: how long the app waits for `fetch(...)`. The default is 5 seconds. A provider that times out or raises is paused for 30 seconds, doubling up to 5 minutes after repeated failures, and is not called during that pause.
+- Optional `is_configured()` method: return `False` (for example, when an API key is missing) to have the provider skipped.
+
+## Order, primary provider, and reloading
+
+- Custom providers appear in **Settings > Downloads > Lyrics Providers** next to the built-in ones (`musixmatch`, `netease`, `lrclib`). Choose the **Default provider** from the dropdown. Under **Backup providers**, enable the others you want to use and set their order.
+- The primary provider is tried alone first, and any result it returns is used. If it finds nothing, the other enabled providers are tried from top to bottom, 3 at a time. Once the best result so far is synced and scores 100 or more, the remaining providers are skipped, so put your favourite providers near the top.
+- If a custom provider's `name` matches a built-in provider (for example `name = "musixmatch"`), it **replaces** that built-in. Use this to patch a broken provider without waiting for an app update.
+- Provider files are reloaded automatically when they change on disk, so edits take effect on the next lyrics lookup without restarting the app.
 
 ## Function Input (`InferredSong`)
 
@@ -77,6 +86,7 @@ It contains:
 - `provider_score`: confidence score used internally when the app compares multiple fallback matches
     - range between 0 to 250, where higher is better
 - `provider_details`: optional extra metadata for debugging or future use
+- `isrc`: optional recording ID (ISRC). When it is set, the app can add a word-timed TTML upgrade (see below)
 - `alternatives`: optional tuple of `LyricsAlternative` values when the provider
   can offer another representation of the same result. The first/base lyrics
   remain the safe default for processing; the UI may choose a TTML alternative
@@ -113,6 +123,59 @@ class LyricsProvider:
 The built-in Musixmatch provider uses this contract for its optional TTML
 upgrade. Upgrade failures are treated as a missing alternative, so the base
 lyrics result remains usable.
+
+### Supported alternative formats
+
+| `format` | Content | Notes |
+|---|---|---|
+| `ttml` | Raw TTML XML | Every lyric line needs word-level `<span begin end>` timing |
+| `lyricsfile` | Raw [Lyricsfile 1.0](https://github.com/tranxuanthang/lyricsfile/blob/main/SPECIFICATION.md) YAML, as served by LRCLIB | Each line and each word in its `words` list needs its own `start_ms` |
+| `auto` | Either of the above | The app detects the format from the content |
+
+Return the raw text and do not convert it yourself. The app checks every alternative when lyrics are looked up. Alternatives with an unknown format or without word-level timing are dropped, and the base lyrics are still used. When the song is saved, word-timed alternatives are converted to the app's JSON lyrics format.
+
+Lyricsfile input is limited to 262,144 characters and 32 nesting levels. Omit YAML aliases and merge keys.
+
+Example returning a Lyricsfile alternative:
+
+```python
+from services.lyrics_types import InferredSong, LyricsAlternative, LyricsPayload
+
+
+class LyricsProvider:
+    name = "my-lrclib-mirror"
+
+    async def fetch(self, inferred_song: InferredSong, **kwargs):
+        row = ...  # your API response
+        alternatives = ()
+        if row.get("lyricsfile"):
+            alternatives = (
+                LyricsAlternative(
+                    lyrics=row["lyricsfile"],  # raw YAML string
+                    format="lyricsfile",
+                    provider=self.name,
+                    is_synced=True,
+                ),
+            )
+        return LyricsPayload(
+            lyrics=row["syncedLyrics"],
+            is_synced=True,
+            provider=self.name,
+            inferred_song=inferred_song,
+            provider_score=120,
+            alternatives=alternatives,
+        )
+```
+
+### Free TTML upgrade by ISRC
+
+If your synced lyrics have no word-timed alternative yet and your source knows the recording's ISRC, set `isrc="USUM72403305"` on the `LyricsPayload`. When your result is selected, the app tries to fetch word-timed TTML for that ISRC from `LYRICS_TTML_STORAGE_URL` and offers it as an upgrade. If you fetch it yourself, set `isrc_ttml_attempted=True` on the payload even when the lookup returns `None`. This avoids a second request for the same recording.
+
+```python
+from services.lyrics_upgrades import fetch_ttml_by_isrc
+
+ttml = await fetch_ttml_by_isrc("USUM72403305")  # None when unavailable
+```
 
 ## Implementation Notes
 
@@ -156,5 +219,5 @@ class LyricsProvider:
 - `is_synced` of `False` indicate it's a plain text lyrics, while `True` indicates it has timestamps.
 - do not return a `LyricsPayload` with empty lyrics; return `None` instead.
 - do not return an empty or zero score if you want apps to consider your provider as a fallback; use a score of 1 or higher.
-- you can use the highest value of 250 so the application will always prefer your provider over others
+- A score of 250 is the maximum for a fallback match. The default provider can still win first, and later backup providers may never be called.
 

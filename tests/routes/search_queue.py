@@ -1334,6 +1334,27 @@ def test_add_to_queue_persists_ttml_lyrics_as_json_sidecar(client):
     )
     assert saved_payload["segments"][0]["text"] == "I know that the bar closes at 11"
 
+
+@pytest.mark.parametrize("declared", [True, False], ids=["declared", "inferred"])
+def test_queue_lyricsfile_is_stored_beside_media(client, tmp_path, monkeypatch, declared):
+    monkeypatch.setattr(settings, "media_path", tmp_path / "media")
+    monkeypatch.setattr(settings, "cache_path", tmp_path / "cache")
+    payload = {
+        "youtube_id": "queue-yaml", "title": "Queue YAML", "is_karaoke": True,
+        "lyrics_text": """version: '1.0'
+metadata: {title: Song, artist: Singer}
+lines: [{text: Hello, start_ms: 1000, words: [{text: Hello, start_ms: 1000}]}]
+""",
+    }
+    if declared:
+        payload["lyrics_format"] = "lyricsfile"
+    response = client.post("/api/queue/", json=payload)
+    assert response.status_code == 200
+    assert response.json()["lyrics_path"] == "/media/Queue YAML.json"
+    saved = json.loads((settings.media_path / "Queue YAML.json").read_text())
+    assert saved["segments"][0]["words"] == [{"word": "Hello", "start": 1.0, "end": 1.0}]
+
+
 def test_add_to_queue_with_media_item_id(client):
     """Queue endpoint should enqueue existing local media by media_item_id."""
     with TestingSessionLocal() as db:

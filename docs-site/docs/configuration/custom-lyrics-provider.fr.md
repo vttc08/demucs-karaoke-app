@@ -52,7 +52,16 @@ Exigences:
 - `fetch(...)` must be `async` (synchronous functions can be wrapped with `asyncio.to_thread`).
 - `fetch(...)` receives the normalized song metadata as `inferred_song`.
 - The loader also passes keyword hints such as `title` and `artist`, so custom implementations should accept `**kwargs` even if they do not use them.
-- If a provider cannot find a match, it must return `None`. 
+- Si un fournisseur ne trouve aucune correspondance, il doit renvoyer `None`.
+- Attribut de classe facultatif `timeout_seconds` : durée maximale d’attente de `fetch(...)`. La valeur par défaut est de 5 secondes. Si l’appel dépasse ce délai ou lève une exception, le fournisseur est mis en pause pendant 30 secondes. Cette durée double en cas d’échecs répétés, jusqu’à 5 minutes. Le fournisseur est ignoré pendant la pause.
+- Méthode facultative `is_configured()` : renvoyez `False` si le fournisseur doit être ignoré, par exemple lorsqu’une clé API manque.
+
+## Ordre, fournisseur par défaut et rechargement { #order-primary-provider-and-reloading }
+
+- Les fournisseurs personnalisés apparaissent dans **Paramètres > Téléchargements > Fournisseurs de paroles**, à côté des fournisseurs intégrés (`musixmatch`, `netease`, `lrclib`). Choisissez le **Fournisseur par défaut** dans la liste déroulante. Sous **Fournisseurs de secours**, activez les autres fournisseurs à utiliser et définissez leur ordre.
+- L’application interroge d’abord le fournisseur par défaut seul et utilise le résultat qu’il renvoie. S’il ne trouve rien, elle interroge les autres fournisseurs activés de haut en bas, par groupes de trois. Dès que le meilleur résultat obtenu contient des paroles synchronisées et atteint un score d’au moins 100, l’application ignore les fournisseurs restants. Placez vos fournisseurs préférés en haut de la liste.
+- Si le `name` d’un fournisseur personnalisé correspond à celui d’un fournisseur intégré (par exemple `name = "musixmatch"`), il **remplace** ce dernier. Vous pouvez ainsi corriger un fournisseur défaillant sans attendre une mise à jour de l’application.
+- L’application recharge automatiquement les fichiers des fournisseurs lorsqu’ils changent sur le disque. Les modifications prennent effet à la prochaine recherche de paroles, sans redémarrage.
 
 ## Function Input (`InferredSong`) { #function-input-inferredsong }
 
@@ -77,6 +86,7 @@ Il contient:
 - `provider_score`: confidence score used internally when the app compares multiple fallback matches
     - entre 0 et 250, où plus est mieux
 - `provider_details`: optional extra metadata for debugging or future use
+- `isrc` : identifiant facultatif de l’enregistrement (ISRC). S’il est renseigné, l’application peut proposer une version TTML synchronisée mot à mot (voir ci-dessous).
 - `alternatives`: optional tuple of `LyricsAlternative` values when the provider
 peut offrir une autre représentation du même résultat.
 conserver la sécurité par défaut pour le traitement; l'interface utilisateur peut choisir une alternative TTML
@@ -113,6 +123,59 @@ class LyricsProvider:
 Le fournisseur intégré Musixmatch utilise ce contrat pour son TTML optionnel
 mise à niveau. Les défaillances de mise à niveau sont traitées comme une alternative manquante, donc la base
 Le résultat des paroles reste utilisable.
+
+### Formats pris en charge pour les variantes { #supported-alternative-formats }
+
+| `format` | Contenu | Exigences |
+|---|---|---|
+| `ttml` | XML TTML brut | Chaque ligne doit comporter des balises `<span begin end>` pour indiquer quand chaque mot commence et se termine |
+| `lyricsfile` | YAML brut au format [Lyricsfile 1.0](https://github.com/tranxuanthang/lyricsfile/blob/main/SPECIFICATION.md), tel que fourni par LRCLIB | Chaque ligne et chaque mot de sa liste `words` doivent avoir leur propre champ `start_ms` |
+| `auto` | L’un des deux formats ci-dessus | L’application détecte le format à partir du contenu |
+
+Renvoyez le texte brut sans le convertir. L’application vérifie chaque variante lors de la recherche de paroles. Elle ignore les variantes dont le format est inconnu ou qui ne sont pas synchronisées mot à mot, et conserve les paroles d’origine. À l’enregistrement de la chanson, elle convertit les variantes synchronisées mot à mot dans son format JSON de paroles.
+
+Le contenu Lyricsfile est limité à 262 144 caractères et à 32 niveaux d’imbrication. N’utilisez ni alias ni clés de fusion YAML.
+
+Exemple de fournisseur qui renvoie une variante Lyricsfile :
+
+```python
+from services.lyrics_types import InferredSong, LyricsAlternative, LyricsPayload
+
+
+class LyricsProvider:
+    name = "my-lrclib-mirror"
+
+    async def fetch(self, inferred_song: InferredSong, **kwargs):
+        row = ...  # your API response
+        alternatives = ()
+        if row.get("lyricsfile"):
+            alternatives = (
+                LyricsAlternative(
+                    lyrics=row["lyricsfile"],  # raw YAML string
+                    format="lyricsfile",
+                    provider=self.name,
+                    is_synced=True,
+                ),
+            )
+        return LyricsPayload(
+            lyrics=row["syncedLyrics"],
+            is_synced=True,
+            provider=self.name,
+            inferred_song=inferred_song,
+            provider_score=120,
+            alternatives=alternatives,
+        )
+```
+
+### Mise à niveau TTML gratuite par ISRC { #free-ttml-upgrade-by-isrc }
+
+Si vos paroles synchronisées n’ont pas encore de variante synchronisée mot à mot et que votre source connaît l’ISRC de l’enregistrement, renseignez `isrc="USUM72403305"` dans le `LyricsPayload`. Si votre résultat est retenu, l’application utilise cet ISRC pour rechercher une version TTML synchronisée mot à mot auprès de `LYRICS_TTML_STORAGE_URL` et la propose comme mise à niveau. Si vous effectuez vous-même cette recherche, définissez `isrc_ttml_attempted=True` dans le résultat, même si la recherche renvoie `None`. Cela évite une deuxième requête pour le même enregistrement.
+
+```python
+from services.lyrics_upgrades import fetch_ttml_by_isrc
+
+ttml = await fetch_ttml_by_isrc("USUM72403305")  # None when unavailable
+```
 
 ## Notes de mise en œuvre { #implementation-notes }
 
@@ -156,4 +219,4 @@ class LyricsProvider:
 - `is_synced` of `False` indicate it's a plain text lyrics, while `True` indicates it has timestamps.
 - do not return a `LyricsPayload` with empty lyrics; return `None` instead.
 - ne retournez pas un score vide ou zéro si vous voulez que les applications considèrent votre fournisseur comme un retour; utilisez un score de 1 ou plus.
-- vous pouvez utiliser la valeur la plus élevée de 250 afin que l'application préférera toujours votre fournisseur par rapport aux autres
+- Le score maximal pour un résultat de secours est de 250. Le fournisseur par défaut reste prioritaire, et les derniers fournisseurs de secours de la liste peuvent ne jamais être interrogés.

@@ -203,7 +203,7 @@ For client IP handling and login limits behind a proxy or Docker NAT, see
        - Optionally set a Demucs API key for WAN or CG-NAT deployments; when blank, the service stays open as before
        - Check the configured proxy egress IP, org, and city/country from the backend using `ipinfo.io/json`
        - Enable/disable concurrent yt-dlp search mode
-       - Enable/disable concurrent lyrics providers (NetEase, LRCLib)
+       - Order lyrics providers (built-in and custom), enable/disable them, and pick the primary provider
        - Configure WhisperX transcription model, alignment language, language detection, synced-lyrics mode, and preload list for Demucs-side lyric alignment
        - Use the WhisperX preload button to ask the remote Demucs host to download/cache the listed models on demand
        - Trigger a remote Demucs garbage-collection pass from the settings page when you want to reclaim GPU memory without shell access
@@ -323,12 +323,13 @@ When karaoke mode is enabled:
 - If Demucs is offline/unhealthy, karaoke processing fails fast and queue UI disables karaoke toggles.
 
 Lyrics lookup behavior:
-- Musixmatch is tried first when configured.
-- If Musixmatch misses, NetEase, LRCLib, and any custom providers from `LYRICS_PROVIDER_CUSTOM_PATHS` run concurrently and the highest-scoring result wins.
-- When Musixmatch returns synced LRC and a matching ISRC, the app optionally fetches a validated TTML upgrade from `LYRICS_TTML_STORAGE_URL`. The upgrade is bounded by a short timeout and never blocks the original LRC result; LRC remains the default and the lyrics editor shows a compact upgrade/restore toggle before WhisperX processing.
+- The primary provider (Settings > Downloads > Lyrics Providers, default Musixmatch when `MUSIXMATCH_TOKEN` is set) is tried first and any result wins.
+- Otherwise the remaining enabled providers, built-in and custom from `LYRICS_PROVIDER_CUSTOM_PATHS`, run top to bottom in waves of 3 with per-provider timeouts (custom default 5 s). A synced result scoring 100+ stops further waves; the highest-scoring result wins. Providers that time out or crash cool down for 30 s–5 min.
+- Custom provider files are reloaded when they change; a custom provider named like a built-in (e.g. `musixmatch`) replaces it.
+- Word-synced upgrades: Musixmatch adds TTML from `LYRICS_TTML_STORAGE_URL` by ISRC, LRCLIB adds its Lyricsfile (YAML) when word sync exists, and any provider returning an `isrc` gets the ISRC TTML upgrade. Upgrades never block the base LRC; LRC remains the default and the lyrics editor shows a compact upgrade/restore toggle before WhisperX processing.
 - Debug output shows the selected provider score plus provider-specific diagnostics for troubleshooting.
-- The queue modal can pre-resolve lyrics, let users replace them with manual synced text, and persist those lyrics as sidecars when the item is queued. TTML upgrades are normalized to canonical JSON sidecars before persistence so rescans retain timed lyrics.
-- See [docs/custom_lyrics_providers.md](docs/custom_lyrics_providers.md) for the runtime custom-provider contract and a HelloWorld example.
+- The queue modal can pre-resolve lyrics, let users replace them with manual synced text, and persist those lyrics as sidecars when the item is queued. TTML and Lyricsfile upgrades are normalized to canonical JSON sidecars before persistence so rescans retain timed lyrics.
+- See [custom_lyrics_providers.md](custom_lyrics_providers.md) for the runtime custom-provider contract and a HelloWorld example.
 - See [custom_presets.md](custom_presets.md) for ready-to-use stage lyric presets, JSON settings, and an AI design prompt.
 
 ## API Endpoints

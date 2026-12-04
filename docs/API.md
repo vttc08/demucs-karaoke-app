@@ -250,7 +250,7 @@ Queue payload can identify the target with either:
 Queue creation request bodies are limited to 512 KiB, and `lyrics_text` is limited to 262,144 characters. The larger field limit leaves room for verbose word-timed TTML from a typical 3–5 minute song; the request-body limit remains the overall cap. Oversized request bodies return `413`; lyrics exceeding the field limit are rejected as invalid input.
 
 If the `youtube_id` already exists in `media_items` with a usable local media file, the queue item is created against that existing media row and processing reuses the stored file instead of re-downloading the video again.
-When `lyrics_text` is supplied for karaoke items, plain/LRC input is persisted as a reusable cache sidecar so karaoke processing can skip a second lookup. TTML/XML input is treated as already timed and is normalized to a canonical JSON sidecar beside the media file; `lyrics_format` is optional and is inferred when omitted. WhisperX-style JSON remains a media-sidecar format, while plain text remains an unsynced cache input until alignment completes.
+When `lyrics_text` is supplied for karaoke items, plain/LRC input is persisted as a reusable cache sidecar so karaoke processing can skip a second lookup. TTML/XML and Lyricsfile (`lyrics_format: "lyricsfile"`) input is treated as already timed and is normalized to a canonical JSON sidecar beside the media file; `lyrics_format` is optional and is inferred when omitted. An explicit format takes precedence. Lyricsfile inputs are limited to 262,144 characters and 32 nesting levels. YAML aliases and merge keys are rejected. WhisperX-style JSON remains a media-sidecar format, while plain text remains an unsynced cache input until alignment completes.
 - `process_lyrics_lines` is an optional queue-only WhisperX override. When true, the server rewrites long plain/LRC lines before alignment using `max_line_length` (default `36`) and `max_line_length_cjk` (default `12`).
 - When line processing is enabled for synced LRC, the original line timestamps are intentionally ignored and WhisperX rebuilds timing from the rewrapped display lines.
 
@@ -368,13 +368,33 @@ Resolve provider lyrics for the add-to-queue modal.
 
 When no provider returns lyrics, the response still returns inferred metadata with `status: "not_found"` so the UI can fall back to manual lyrics entry.
 
-Musixmatch returns its safe synced LRC as the default `lyrics_format` and may
-include a validated TTML upgrade in `alternatives`. The TTML result is
-optional; failure to fetch it, invalid XML, or XML without multiple explicitly
-timed spans leaves the normal Musixmatch response intact.
-The lyrics editor exposes a compact upgrade/restore toggle when TTML is
-available. LRC remains selected by default and can be restored before
+The selected provider's synced LRC is the default `lyrics_format`. `alternatives`
+may include validated word-timed upgrades: `ttml` (Musixmatch, or any provider
+result carrying an ISRC, via `LYRICS_TTML_STORAGE_URL`) and `lyricsfile`
+(LRCLIB Lyricsfile YAML when the record has word sync). Upgrades are optional;
+a failed fetch, invalid document, or a document without word-level timing
+leaves the base response intact.
+The lyrics editor exposes a compact upgrade/restore toggle when a word-synced
+alternative is available. LRC remains selected by default and can be restored before
 WhisperX alignment when a video has an intro or timing gap.
+
+### GET /api/lyrics/providers
+
+Admin only. Lists built-in and custom lyrics providers in effective order (what
+the next lookup will use), for the Settings page.
+
+```json
+[
+  {"name": "musixmatch", "kind": "builtin", "enabled": true, "configured": false,
+   "primary": false, "timeout_seconds": 40.0, "cooldown_seconds": 0.0, "last_error": null},
+  {"name": "my-provider", "kind": "custom", "enabled": true, "configured": true,
+   "primary": false, "timeout_seconds": 5.0, "cooldown_seconds": 12.5, "last_error": "timeout"}
+]
+```
+
+`configured: false` means the provider is skipped (e.g. Musixmatch without a
+token). `cooldown_seconds` > 0 means it timed out or failed recently and is
+skipped until the cooldown ends.
 
 ---
 
@@ -1139,6 +1159,12 @@ endpoint reflects the latest saved UI configuration after the app has booted.
   "concurrent_ytdlp_search_enabled": false,
   "lyrics_provider_netease_enabled": true,
   "lyrics_provider_lrclib_enabled": true,
+  "lyrics_provider_primary": "musixmatch",
+  "lyrics_provider_order": [
+    {"name": "musixmatch", "enabled": true},
+    {"name": "netease", "enabled": true},
+    {"name": "lrclib", "enabled": true}
+  ],
   "media_path": "/mnt/karaoke_media",
   "cache_path": "/mnt/karaoke_cache",
   "ytdlp_path": "/home/user/.venv/bin/yt-dlp",
@@ -1217,9 +1243,9 @@ preserving `media-thumbnails/`, then removes stale database rows. The cleanup re
 PATCH /api/settings/
 ```
 
-Updates runtime settings immediately for new requests while the app is running.
-The validated values are also persisted to the `runtime_settings` table so they survive reloads
-and restarts when no explicit `.env` override is present.
+The app validates the whole update and persists it to the `runtime_settings` table before
+applying it to new requests. A validation error leaves both stored and active settings unchanged.
+Saved values survive restarts when no explicit `.env` override is present.
 This endpoint does not perform a live Demucs health probe; use `GET /api/settings/demucs-health`
 when an explicit availability check is needed.
 
@@ -1272,9 +1298,10 @@ Validation:
 - `whisperx_use_synced_lyrics` keeps timestamped LRC lyrics in line-by-line mode instead of flattening them before alignment
 - `whisperx_preload_models` is a comma-separated preload list such as `transcription=tiny,align=en,fr`; bare values keep the previous item type, so `align=en,fr` preloads both `en` and `fr`
 - `concurrent_ytdlp_search_enabled` toggles optional parallel search mode
-- `lyrics_provider_netease_enabled` toggles NetEase in concurrent lyrics fallback
-- `lyrics_provider_lrclib_enabled` toggles LRCLib in concurrent lyrics fallback
-- `lyrics_ttml_storage_url` configures the optional Musixmatch ISRC-to-TTML storage service
+- `lyrics_provider_primary` names the provider tried alone first (default `musixmatch`; falls back to Musixmatch, then none, when inactive)
+- `lyrics_provider_order` is the ordered list of `{name, enabled}` for built-in and custom providers; unknown names are ignored and new providers are appended enabled. Saving it also updates the NetEase/LRCLIB toggles below
+- `lyrics_provider_netease_enabled` / `lyrics_provider_lrclib_enabled` are legacy toggles; `false` still disables the provider
+- `lyrics_ttml_storage_url` configures the optional ISRC-to-TTML storage service
 - `lyrics_ttml_upgrade_timeout_seconds` bounds each optional TTML upgrade request
 - `ytdlp_deno_path` is optional; blank keeps yt-dlp default behavior, while a value adds `--js-runtimes deno:<path>` to yt-dlp commands
 - `ytdlp_proxy_url` must be empty or use one of: `http`, `https`, `socks4`, `socks4a`, `socks5`, `socks5h`
