@@ -54,24 +54,43 @@ def _match_recording(rows: list, song: InferredSong) -> dict | None:
             continue
         row_title = str(row.get("track_name") or "").strip().casefold()
         row_artist = str(row.get("artist_name") or "").strip().casefold()
-        if row_title != title or row_artist != artist:
+        if row_title == title and row_artist == artist:
+            matches.append(row)
+    if not song.duration:
+        return _unambiguous(matches)
+
+    exact = []
+    shorter = []
+    for row in matches:
+        length = _row_duration(row)
+        if length is None:
             continue
-        delta = 0.0
-        if song.duration:
-            try:
-                delta = abs(float(row["duration"]) - song.duration)
-            except (KeyError, TypeError, ValueError):
-                continue
-            if not 0 <= delta <= 4:
-                continue
-        matches.append((delta, row))
-    if not matches:
+        if abs(length - song.duration) <= 4:
+            exact.append((abs(length - song.duration), row))
+        elif length < song.duration:
+            # Music videos run longer than the audio recording they contain.
+            shorter.append(row)
+    if exact:
+        return min(exact, key=lambda match: match[0])[1]
+    return _unambiguous(shorter)
+
+
+def _row_duration(row: dict) -> float | None:
+    try:
+        length = float(row["duration"])
+    except (KeyError, TypeError, ValueError):
         return None
-    if not song.duration and len(matches) > 1:
-        # Catalog editions can have different ISRCs but the same track length.
-        length = matches[0][1].get("duration")
-        if not isinstance(length, (int, float)) or length <= 0:
-            return None
-        if any(row.get("duration") != length for _, row in matches):
-            return None
-    return min(matches, key=lambda match: match[0])[1]
+    return length if length > 0 else None
+
+
+def _unambiguous(rows: list[dict]) -> dict | None:
+    """Return a row only when every candidate edition has the same length."""
+    if not rows:
+        return None
+    if len(rows) == 1:
+        return rows[0]
+    # Catalog editions can have different ISRCs but the same track length.
+    length = _row_duration(rows[0])
+    if length is None or any(_row_duration(row) != length for row in rows):
+        return None
+    return rows[0]

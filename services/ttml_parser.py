@@ -255,8 +255,11 @@ def ttml_to_lrc(text: str, duration: int | None = None) -> str:
     body = root.find("{*}body")
     if body is None:
         return ""
+    # ``duration`` is the media length, which for a music video can exceed the
+    # audio recording by intros and outros. Only a recording longer than the
+    # media (an extended or live version) is a reliable mismatch.
     declared = _parse_time(body.get("dur"))
-    if duration and declared is not None and abs(declared - duration) > 4:
+    if duration and declared is not None and declared > duration + 4:
         return ""
 
     lines = []

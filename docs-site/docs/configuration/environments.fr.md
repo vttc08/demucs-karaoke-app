@@ -67,6 +67,10 @@ Les variables suivantes configurent l'application principale FastAPI.
 | `BETTERLYRICS_API_URL` | `https://lyrics-api.boidu.dev` | URL de base d’une instance compatible avec Better Lyrics. |
 | `BETTERLYRICS_API_KEY` | — | Clé API Better Lyrics facultative, utilisée côté serveur. |
 | `BINILYRICS_API_URL` | `https://lrc.red/api/v1` | URL de recherche BiniLyrics. Les fichiers de paroles doivent avoir la même origine. |
+| `LYRICS_PROVIDER_KUGOU_ENABLED` | `false` | État initial. Un réglage enregistré du fournisseur est prioritaire. |
+| `LYRICS_PROVIDER_LYRICSPLUS_ENABLED` | `false` | État initial. Un réglage enregistré du fournisseur est prioritaire. |
+| `KUGOU_LYRICS_API_URL` | `https://lyrics.kugou.com` | URL de base de l'API de paroles KuGou. |
+| `LYRICSPLUS_API_URL` | `https://lyricsplus.binimum.org` | URL de base d'une instance LyricsPlus compatible. |
 | `LYRICS_PROVIDER_NETEASE_ENABLED` | `true` | Active le fournisseur de paroles NetEase. La valeur `false` le désactive même s’il est activé dans la liste des fournisseurs. |
 | `LYRICS_PROVIDER_LRCLIB_ENABLED` | `true` | Active le fournisseur de paroles LRCLIB. La valeur `false` le désactive même s’il est activé dans la liste des fournisseurs. |
 

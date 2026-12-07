@@ -24,7 +24,11 @@ from services.lyrics_types import LyricsProvider
 
 logger = logging.getLogger(__name__)
 
-BUILTIN_PROVIDER_NAMES: tuple[str, ...] = ("musixmatch", "netease", "lrclib", "betterlyrics", "binilyrics")
+BUILTIN_PROVIDER_NAMES: tuple[str, ...] = (
+    "musixmatch", "netease", "lrclib", "betterlyrics", "binilyrics", "kugou", "lyricsplus",
+)
+# Built-ins that start disabled; ``LYRICS_PROVIDER_<NAME>_ENABLED`` sets the initial state.
+OPT_IN_PROVIDER_NAMES = frozenset({"betterlyrics", "binilyrics", "kugou", "lyricsplus"})
 DEFAULT_PRIMARY_PROVIDER = "musixmatch"
 LEGACY_PROVIDER_TOGGLES = {
     "netease": "lyrics_provider_netease_enabled",
@@ -128,14 +132,14 @@ def build_provider_plan(
     ordered_names = [entry.name for entry in stored if entry.name in discovered]
     ordered_names.extend(name for name in discovered if name not in stored_enabled)
 
-    optional_defaults = {
-        "betterlyrics": settings.lyrics_provider_betterlyrics_enabled,
-        "binilyrics": settings.lyrics_provider_binilyrics_enabled,
-    }
     entries = []
     for name in ordered_names:
         provider, is_custom = discovered[name]
-        default_enabled = is_custom or optional_defaults.get(name, True)
+        default_enabled = (
+            is_custom
+            or name not in OPT_IN_PROVIDER_NAMES
+            or bool(getattr(settings, f"lyrics_provider_{name}_enabled", False))
+        )
         entries.append(
             ProviderPlanEntry(
                 provider=provider,

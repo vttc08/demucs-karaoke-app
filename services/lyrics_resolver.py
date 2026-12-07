@@ -6,7 +6,9 @@ Flow for one lookup:
    call capped by the provider's ``timeout_seconds`` (custom default 5s).
    After a wave, a synced result scoring at least ``GOOD_ENOUGH_SCORE`` stops
    further waves; otherwise the next wave runs. The best payload across all
-   waves wins by ``(score, built-in over custom)``.
+   waves wins by ``(word-timed good-enough result, score, built-in over custom)``:
+   provider scores are not on one scale, so a high-scoring line-only result
+   must not discard another good synced result that carries word timing.
 3. Providers that time out or crash get a ``ProviderHealth`` cooldown
    (30s doubling to 300s) and are skipped while cooling down; providers whose
    last call failed run after healthy ones without changing the saved order.
@@ -27,7 +29,7 @@ from services.lyrics_types import InferredSong, LyricsPayload, LyricsProvider
 from services.lyrics_upgrades import LyricsUpgrader, default_upgraders
 from services import rate_limit
 from services.rate_limit import ProviderError, ProviderHealth
-from services.timed_lyrics_formats import validate_alternatives
+from services.timed_lyrics_formats import is_word_synced_alternative, validate_alternatives
 
 logger = logging.getLogger(__name__)
 
@@ -154,14 +156,25 @@ class LyricsResolver:
                 break
         return self._best(found)
 
-    @staticmethod
     def _best(
+        self,
         found: list[tuple[ProviderPlanEntry, LyricsPayload]],
     ) -> Optional[tuple[ProviderPlanEntry, LyricsPayload]]:
         if not found:
             return None
+
+        def rank(item: tuple[ProviderPlanEntry, LyricsPayload]) -> tuple[bool, float, int]:
+            entry, payload = item
+            score = score_payload(payload)
+            word_timed = (
+                payload.is_synced
+                and score >= self._good_enough_score
+                and any(is_word_synced_alternative(alt) for alt in payload.alternatives)
+            )
+            return word_timed, score, 0 if entry.is_custom else 1
+
         # max() keeps the first of equal keys, so ties resolve in saved order.
-        return max(found, key=lambda item: (score_payload(item[1]), 0 if item[0].is_custom else 1))
+        return max(found, key=rank)
 
     @staticmethod
     def _skip_reason(entry: ProviderPlanEntry, trace: LyricsResolveTrace) -> Optional[str]:
@@ -213,6 +226,10 @@ class LyricsResolver:
         if payload is None:
             logger.debug("Lyrics provider found nothing provider=%s custom=%s", entry.name, entry.is_custom)
             return None
+        # Validate per candidate so winner selection only counts usable word timing.
+        alternatives = validate_alternatives(payload.alternatives)
+        if alternatives != payload.alternatives:
+            payload = dataclasses.replace(payload, alternatives=alternatives)
         trace.results[entry.name] = score_payload(payload)
         return payload
 

@@ -67,6 +67,10 @@ Docker Compose 文件会通过其中的 `environment:` 部分直接提供一些�
 | `BETTERLYRICS_API_URL` | `https://lyrics-api.boidu.dev` | 兼容 Better Lyrics 的实例基础 URL。 |
 | `BETTERLYRICS_API_KEY` | — | 可选的 Better Lyrics 服务端 API 密钥。 |
 | `BINILYRICS_API_URL` | `https://lrc.red/api/v1` | BiniLyrics 搜索接口。歌词文件须与该接口同源。 |
+| `LYRICS_PROVIDER_KUGOU_ENABLED` | `false` | 初始启用状态。已保存的提供商开关优先。 |
+| `LYRICS_PROVIDER_LYRICSPLUS_ENABLED` | `false` | 初始启用状态。已保存的提供商开关优先。 |
+| `KUGOU_LYRICS_API_URL` | `https://lyrics.kugou.com` | KuGou 歌词 API 基础地址。 |
+| `LYRICSPLUS_API_URL` | `https://lyricsplus.binimum.org` | 兼容的 LyricsPlus 实例基础地址。 |
 | `LYRICS_PROVIDER_NETEASE_ENABLED` | `true` | 启用 NetEase 歌词提供商。设为 `false` 时，即使在来源列表中勾选也会禁用。 |
 | `LYRICS_PROVIDER_LRCLIB_ENABLED` | `true` | 启用 LRCLIB 歌词提供商。设为 `false` 时，即使在来源列表中勾选也会禁用。 |
 

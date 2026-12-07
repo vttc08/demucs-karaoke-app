@@ -17,11 +17,19 @@ class BetterLyricsProvider:
         if settings.betterlyrics_api_key:
             headers["X-API-Key"] = settings.betterlyrics_api_key
         params = {"s": inferred_song.title, "a": inferred_song.artist}
-        if inferred_song.duration:
-            params["d"] = str(inferred_song.duration)
         async with httpx.AsyncClient(**build_httpx_client_kwargs(5)) as client:
-            response = await client.get(url, params=params, headers=headers)
+            response = None
+            if inferred_song.duration:
+                response = await client.get(url, params={**params, "d": str(inferred_song.duration)}, headers=headers)
+                if response.status_code == 404:
+                    # The server matches ``d`` within 2s, but a music video's
+                    # length includes intros and outros. Retry by metadata;
+                    # ttml_payload still rejects recordings longer than the media.
+                    response = None
+            if response is None:
+                response = await client.get(url, params=params, headers=headers)
         if response.status_code == 404 or (response.status_code == 401 and not settings.betterlyrics_api_key):
             return None
         response.raise_for_status()
-        return ttml_payload(self.name, inferred_song, response.json().get("ttml"))
+        data = response.json()
+        return ttml_payload(self.name, inferred_song, data.get("ttml") if isinstance(data, dict) else None)

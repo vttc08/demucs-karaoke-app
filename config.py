@@ -100,6 +100,8 @@ class Settings(BaseSettings):
     betterlyrics_api_url: str = "https://lyrics-api.boidu.dev"
     betterlyrics_api_key: str = ""
     binilyrics_api_url: str = "https://lrc.red/api/v1"
+    kugou_lyrics_api_url: str = "https://lyrics.kugou.com"
+    lyricsplus_api_url: str = "https://lyricsplus.binimum.org"
     lrclib_api_url: str = "https://lrclib.net"
     # Optional registered-app credentials (https://lrclib.net/developers); raise LRCLIB rate limits.
     lrclib_app_id: str = ""
@@ -129,6 +131,8 @@ class Settings(BaseSettings):
     lyrics_provider_lrclib_enabled: bool = True
     lyrics_provider_betterlyrics_enabled: bool = False
     lyrics_provider_binilyrics_enabled: bool = False
+    lyrics_provider_kugou_enabled: bool = False
+    lyrics_provider_lyricsplus_enabled: bool = False
     lyrics_provider_custom_paths: str = ""
     # Provider tried alone first; the rest run as fallbacks (see services/lyrics_provider_config.py).
     lyrics_provider_primary: str = "musixmatch"

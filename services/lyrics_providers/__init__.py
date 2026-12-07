@@ -10,6 +10,8 @@ from __future__ import annotations
 from services import lyrics_types as ls_module
 from services.lyrics_providers.betterlyrics import BetterLyricsProvider
 from services.lyrics_providers.binilyrics import BiniLyricsProvider
+from services.lyrics_providers.kugou import KugouLyricsProvider
+from services.lyrics_providers.lyricsplus import LyricsPlusProvider
 from services.lyrics_providers.lrclib import (  # noqa: F401 - re-exported for callers and tests
     _LRCLIB_EARLY_STOP_SCORE,
     _LRCLIB_LYRICS_TOKEN_WAIT_SECONDS,
@@ -42,7 +44,7 @@ def builtin_lyrics_providers() -> list[ls_module.LyricsProvider]:
     """
     return [
         MusixmatchLyricsProvider(), NeteaseLyricsProvider(), LRCLibLyricsProvider(),
-        BetterLyricsProvider(), BiniLyricsProvider(),
+        BetterLyricsProvider(), BiniLyricsProvider(), KugouLyricsProvider(), LyricsPlusProvider(),
     ]
 
 
@@ -51,6 +53,8 @@ __all__ = [
     "ls_module",
     "BetterLyricsProvider",
     "BiniLyricsProvider",
+    "KugouLyricsProvider",
+    "LyricsPlusProvider",
     "LRCLibLyricsProvider",
     "MusixmatchLyricsProvider",
     "NeteaseLyricsProvider",

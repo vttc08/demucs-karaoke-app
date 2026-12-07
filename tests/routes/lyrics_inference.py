@@ -122,7 +122,9 @@ def test_lyrics_providers_endpoint_lists_effective_order_for_admin(client, monke
 
     assert response.status_code == 200
     rows = {row["name"]: row for row in response.json()}
-    assert [row["name"] for row in response.json()] == ["mine", "lrclib", "musixmatch", "netease", "betterlyrics", "binilyrics"]
+    assert [row["name"] for row in response.json()] == [
+        "mine", "lrclib", "musixmatch", "netease", "betterlyrics", "binilyrics", "kugou", "lyricsplus",
+    ]
     assert rows["mine"]["kind"] == "custom" and rows["mine"]["primary"] is True
     assert rows["mine"]["timeout_seconds"] == 8.0
     assert rows["lrclib"]["enabled"] is False
