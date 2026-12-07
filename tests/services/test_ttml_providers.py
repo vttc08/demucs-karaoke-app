@@ -75,3 +75,29 @@ async def test_binilyrics_recording_and_download_origin(monkeypatch, path, succe
         assert result.isrc == row["isrc"] and result.alternatives[0].lyrics == TTML
     else:
         assert requests == ["/api/v1"] and result is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("second_duration,expected_hit", [(178, True), (215, False), (None, False)])
+async def test_binilyrics_album_editions_without_request_duration(monkeypatch, second_duration, expected_hit):
+    row = dict(track_name="good 4 u", artist_name="Olivia Rodrigo", duration=178,
+               lyricsUrl="/s/USUG12101245.ttml", isrc="USUG12101245")
+
+    def respond(request):
+        if request.url.path == "/api/v1":
+            assert "duration" not in request.url.params
+            return httpx.Response(200, json={"results": [
+                dict(row, track_name="good 4 u (Mixed)", duration=97),
+                row,
+                dict(row, duration=second_duration, lyricsUrl="/s/USUG12101253.ttml", isrc="USUG12101253"),
+            ]})
+        assert expected_hit and request.url.path == row["lyricsUrl"]
+        return httpx.Response(200, text=TTML)
+
+    monkeypatch.setattr(settings, "binilyrics_api_url", "https://instance.test/api/v1")
+    mock_http(monkeypatch, respond)
+    result = await BiniLyricsProvider().fetch(InferredSong("good 4 u", "olivia rodrigo", "input"))
+    if expected_hit:
+        assert result.isrc == row["isrc"] and result.alternatives[0].lyrics == TTML
+    else:
+        assert result is None

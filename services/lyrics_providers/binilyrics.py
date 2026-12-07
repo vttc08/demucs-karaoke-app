@@ -65,6 +65,13 @@ def _match_recording(rows: list, song: InferredSong) -> dict | None:
             if not 0 <= delta <= 4:
                 continue
         matches.append((delta, row))
-    if not matches or (song.duration is None and len(matches) > 1):
+    if not matches:
         return None
+    if not song.duration and len(matches) > 1:
+        # Catalog editions can have different ISRCs but the same track length.
+        length = matches[0][1].get("duration")
+        if not isinstance(length, (int, float)) or length <= 0:
+            return None
+        if any(row.get("duration") != length for _, row in matches):
+            return None
     return min(matches, key=lambda match: match[0])[1]
