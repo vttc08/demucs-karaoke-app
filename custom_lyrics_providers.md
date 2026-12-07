@@ -53,7 +53,8 @@ Requirements:
 
 ## Order, primary provider, and reloading
 
-- Custom providers appear in **Settings > Downloads > Lyrics Providers** next to the built-in ones (`musixmatch`, `netease`, `lrclib`). There you can reorder them, turn them on or off, and choose the **primary** provider.
+- Custom providers appear in **Settings > Downloads > Lyrics Providers** next to the built-in ones (`musixmatch`, `netease`, `lrclib`, `betterlyrics`, `binilyrics`). There you can reorder them, turn them on or off, and choose the **primary** provider.
+- Better Lyrics and BiniLyrics are disabled by default. Their initial states can be set with `LYRICS_PROVIDER_BETTERLYRICS_ENABLED` and `LYRICS_PROVIDER_BINILYRICS_ENABLED`; saved UI choices take precedence. Enable them here for line LRC and, when available, a word-timed TTML alternative. Set `BETTERLYRICS_API_URL` to a compatible instance base URL and `BINILYRICS_API_URL` to a compatible search endpoint that serves lyric files on the same origin. `BETTERLYRICS_API_KEY` is optional.
 - The primary provider is tried alone first, and any result it returns is used. If it finds nothing, the other enabled providers are tried from top to bottom, 3 at a time. Once a group returns synced lyrics with a score of 100 or more, the remaining providers are skipped, so put your favourite providers near the top.
 - If a custom provider's `name` matches a built-in provider (for example `name = "musixmatch"`), it **replaces** that built-in. Use this to patch a broken provider without waiting for an app update.
 - Provider files are reloaded automatically when they change on disk, so edits take effect on the next lyrics lookup without restarting the app.
@@ -64,6 +65,7 @@ Requirements:
 
 - `title`: the normalized song title
 - `artist`: the normalized artist name, when the app could infer one
+- `duration`: recording length in seconds when supplied, otherwise `None`
 - `source`: where the metadata came from, such as YouTube or another input path
 
 

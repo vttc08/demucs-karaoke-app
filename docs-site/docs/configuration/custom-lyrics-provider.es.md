@@ -58,7 +58,8 @@ Requisitos:
 
 ## Orden, proveedor principal y recarga { #order-primary-provider-and-reloading }
 
-- Los proveedores personalizados aparecen en **Ajustes > Descargas > Letras Proveedores** junto a los integrados (`musixmatch`, `netease`, `lrclib`). Elija el **Proveedor predeterminado** en el menú desplegable. En **Proveedores de respaldo**, active los demás proveedores que quiera usar y defina su orden.
+- Los proveedores personalizados aparecen en **Ajustes > Descargas > Letras Proveedores** junto a los integrados (`musixmatch`, `netease`, `lrclib`, `betterlyrics`, `binilyrics`). Elija el **Proveedor predeterminado** en el menú desplegable. En **Proveedores de respaldo**, active los demás proveedores que quiera usar y defina su orden.
+- Better Lyrics y BiniLyrics están desactivados por defecto. Actívelos aquí para obtener letras sincronizadas por línea y, cuando esté disponible, TTML sincronizado por palabra.
 - Primero se consulta solo al proveedor principal. Si devuelve un resultado, se usa directamente. Si no encuentra nada, se consulta a los demás proveedores activos de arriba abajo, en grupos de tres. En cuanto el mejor resultado esté sincronizado y tenga una puntuación de 100 o más, se omiten los proveedores restantes. Coloque sus proveedores preferidos al principio de la lista.
 - Si el `name` de un proveedor personalizado coincide con el de uno integrado (por ejemplo, `name = "musixmatch"`), lo **reemplaza**. Así puede corregir un proveedor que ha dejado de funcionar sin esperar a una actualización de la aplicación.
 - Los archivos de proveedores se recargan automáticamente cuando cambian en disco. Los cambios se aplican en la siguiente búsqueda de letras sin reiniciar la aplicación.

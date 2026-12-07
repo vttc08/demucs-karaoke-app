@@ -62,6 +62,11 @@ Docker Compose 文件会通过其中的 `environment:` 部分直接提供一些�
 | `LYRICS_PROVIDER_CUSTOM_PATHS` | 空 | 可选的 Python 文件或目录列表，使用逗号分隔，其中包含自定义歌词提供商模块。应用会扫描目录顶层的 `.py` 文件，并在文件更改后重新加载。 |
 | `LYRICS_PROVIDER_PRIMARY` | `musixmatch` | 最先查询的歌词来源。通常在**设置 > 下载 > 歌词来源**中选择。 |
 | `LYRICS_PROVIDER_ORDER` | 空 | 由 `{"name": ..., "enabled": ...}` 条目组成的 JSON 列表，用于指定备用来源的顺序。通常在设置中调整。 |
+| `LYRICS_PROVIDER_BETTERLYRICS_ENABLED` | `false` | 初始启用状态。以用户在设置中保存的选择为准。 |
+| `LYRICS_PROVIDER_BINILYRICS_ENABLED` | `false` | 初始启用状态。以用户在设置中保存的选择为准。 |
+| `BETTERLYRICS_API_URL` | `https://lyrics-api.boidu.dev` | 兼容 Better Lyrics 的实例基础 URL。 |
+| `BETTERLYRICS_API_KEY` | — | 可选的 Better Lyrics 服务端 API 密钥。 |
+| `BINILYRICS_API_URL` | `https://lrc.red/api/v1` | BiniLyrics 搜索接口。歌词文件须与该接口同源。 |
 | `LYRICS_PROVIDER_NETEASE_ENABLED` | `true` | 启用 NetEase 歌词提供商。设为 `false` 时，即使在来源列表中勾选也会禁用。 |
 | `LYRICS_PROVIDER_LRCLIB_ENABLED` | `true` | 启用 LRCLIB 歌词提供商。设为 `false` 时，即使在来源列表中勾选也会禁用。 |
 

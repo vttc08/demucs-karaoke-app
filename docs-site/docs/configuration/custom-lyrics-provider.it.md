@@ -58,7 +58,8 @@ Requisiti:
 
 ## Ordine, provider predefinito e ricaricamento {#order-primary-provider-and-reloading}
 
-- I provider personalizzati compaiono in **Impostazioni > Download > Provider dei testi** accanto a quelli integrati (`musixmatch`, `netease`, `lrclib`). Scegli il **Provider predefinito** dal menu a tendina. Nella sezione **Provider di riserva**, attiva quelli che vuoi usare e impostane l'ordine.
+- I provider personalizzati compaiono in **Impostazioni > Download > Provider dei testi** accanto a quelli integrati (`musixmatch`, `netease`, `lrclib`, `betterlyrics`, `binilyrics`). Scegli il **Provider predefinito** dal menu a tendina. Nella sezione **Provider di riserva**, attiva quelli che vuoi usare e impostane l'ordine.
+- Better Lyrics e BiniLyrics sono disattivati per impostazione predefinita. Attivali qui per ottenere testi sincronizzati per riga e, quando disponibile, TTML sincronizzato per parola.
 - L'app interroga per primo il provider predefinito e usa il risultato se ne trova uno. Altrimenti, interroga gli altri provider abilitati dall'alto verso il basso, tre alla volta. Non appena il miglior risultato trovato è sincronizzato e ha un punteggio di almeno 100, l'app salta i provider rimanenti. Metti quindi i tuoi provider preferiti in cima all'elenco.
 - Se il `name` di un provider personalizzato coincide con quello di un provider integrato (ad esempio `name = "musixmatch"`), il provider personalizzato **sostituisce** quello integrato. Puoi così correggere un provider che non funziona senza aspettare un aggiornamento dell'app.
 - Quando i file dei provider cambiano su disco, l'app li ricarica automaticamente. Le modifiche hanno effetto alla ricerca successiva, senza riavviare l'app.

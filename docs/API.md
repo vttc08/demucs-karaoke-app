@@ -1299,7 +1299,7 @@ Validation:
 - `whisperx_preload_models` is a comma-separated preload list such as `transcription=tiny,align=en,fr`; bare values keep the previous item type, so `align=en,fr` preloads both `en` and `fr`
 - `concurrent_ytdlp_search_enabled` toggles optional parallel search mode
 - `lyrics_provider_primary` names the provider tried alone first (default `musixmatch`; falls back to Musixmatch, then none, when inactive)
-- `lyrics_provider_order` is the ordered list of `{name, enabled}` for built-in and custom providers; unknown names are ignored and new providers are appended enabled. Saving it also updates the NetEase/LRCLIB toggles below
+- `lyrics_provider_order` is the ordered list of `{name, enabled}` for built-in and custom providers; unknown names are ignored. Newly discovered custom providers are enabled. The built-in `betterlyrics` and `binilyrics` providers default to disabled. Their environment toggles supply the initial values until the user saves a choice in Settings > Downloads > Lyrics Providers. Saving it also updates the NetEase/LRCLIB toggles below
 - `lyrics_provider_netease_enabled` / `lyrics_provider_lrclib_enabled` are legacy toggles; `false` still disables the provider
 - `lyrics_ttml_storage_url` configures the optional ISRC-to-TTML storage service
 - `lyrics_ttml_upgrade_timeout_seconds` bounds each optional TTML upgrade request

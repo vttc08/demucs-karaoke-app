@@ -58,7 +58,8 @@ Exigences:
 
 ## Ordre, fournisseur par défaut et rechargement { #order-primary-provider-and-reloading }
 
-- Les fournisseurs personnalisés apparaissent dans **Paramètres > Téléchargements > Fournisseurs de paroles**, à côté des fournisseurs intégrés (`musixmatch`, `netease`, `lrclib`). Choisissez le **Fournisseur par défaut** dans la liste déroulante. Sous **Fournisseurs de secours**, activez les autres fournisseurs à utiliser et définissez leur ordre.
+- Les fournisseurs personnalisés apparaissent dans **Paramètres > Téléchargements > Fournisseurs de paroles**, à côté des fournisseurs intégrés (`musixmatch`, `netease`, `lrclib`, `betterlyrics`, `binilyrics`). Choisissez le **Fournisseur par défaut** dans la liste déroulante. Sous **Fournisseurs de secours**, activez les autres fournisseurs à utiliser et définissez leur ordre.
+- Better Lyrics et BiniLyrics sont désactivés par défaut. Activez-les ici pour obtenir des paroles synchronisées par ligne et, si disponible, du TTML synchronisé par mot.
 - L’application interroge d’abord le fournisseur par défaut seul et utilise le résultat qu’il renvoie. S’il ne trouve rien, elle interroge les autres fournisseurs activés de haut en bas, par groupes de trois. Dès que le meilleur résultat obtenu contient des paroles synchronisées et atteint un score d’au moins 100, l’application ignore les fournisseurs restants. Placez vos fournisseurs préférés en haut de la liste.
 - Si le `name` d’un fournisseur personnalisé correspond à celui d’un fournisseur intégré (par exemple `name = "musixmatch"`), il **remplace** ce dernier. Vous pouvez ainsi corriger un fournisseur défaillant sans attendre une mise à jour de l’application.
 - L’application recharge automatiquement les fichiers des fournisseurs lorsqu’ils changent sur le disque. Les modifications prennent effet à la prochaine recherche de paroles, sans redémarrage.

@@ -122,8 +122,36 @@ def test_lyrics_providers_endpoint_lists_effective_order_for_admin(client, monke
 
     assert response.status_code == 200
     rows = {row["name"]: row for row in response.json()}
-    assert [row["name"] for row in response.json()] == ["mine", "lrclib", "musixmatch", "netease"]
+    assert [row["name"] for row in response.json()] == ["mine", "lrclib", "musixmatch", "netease", "betterlyrics", "binilyrics"]
     assert rows["mine"]["kind"] == "custom" and rows["mine"]["primary"] is True
     assert rows["mine"]["timeout_seconds"] == 8.0
     assert rows["lrclib"]["enabled"] is False
     assert rows["musixmatch"]["configured"] is False
+
+
+def test_optional_ttml_provider_toggles(client, monkeypatch):
+    from config import settings
+    from services.lyrics_service import LyricsService
+
+    authenticate_admin_client(client)
+    monkeypatch.setattr(settings, "lyrics_provider_order", "")
+    names = {"betterlyrics", "binilyrics"}
+
+    def enabled():
+        return {row["name"]: row["enabled"] for row in client.get("/api/lyrics/providers").json()
+                if row["name"] in names}
+
+    monkeypatch.setattr(settings, "lyrics_provider_betterlyrics_enabled", False)
+    monkeypatch.setattr(settings, "lyrics_provider_binilyrics_enabled", False)
+    assert enabled() == dict.fromkeys(names, False)
+    monkeypatch.setattr(settings, "lyrics_provider_binilyrics_enabled", True)
+    assert enabled() == {"betterlyrics": False, "binilyrics": True}
+    for state in (True, False):
+        order = [{"name": name, "enabled": state} for name in sorted(names)]
+        response = client.patch("/api/settings/", json={"lyrics_provider_order": order})
+        assert response.status_code == 200
+        assert enabled() == dict.fromkeys(names, state)
+        active = {entry.name for entry in LyricsService().build_provider_plan().fallbacks}
+        assert active & names == (names if state else set())
+        with TestingSessionLocal() as db:
+            assert json.loads(db.get(RuntimeSetting, "lyrics_provider_order").value) == order
