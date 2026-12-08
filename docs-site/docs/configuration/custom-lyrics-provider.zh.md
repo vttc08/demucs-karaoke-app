@@ -22,6 +22,19 @@ LYRICS_PROVIDER_CUSTOM_PATHS=/app/custom_lyrics,/mnt/shared/lyrics_provider.py
       - ./custom_lyrics:/app/custom_lyrics
 ```
 
+### API 令牌
+
+如果歌词来源需要令牌，而且你想配置它，可以在项目的私有 `.env` 文件中设置令牌，例如 `MY_LYRICS_TOKEN=你的令牌`。在歌词来源中读取令牌
+
+```python
+import os
+
+token = os.getenv("MY_LYRICS_TOKEN")
+```
+
+- **本地** — 使用以下命令重启 Karaoke `uv run --env-file .env python main.py`。
+- **Docker** — 自带的 Compose 文件会加载 `.env`。如使用自定义 Compose 文件，请在 `karaoke` 服务中添加 `env_file: .env`。使用以下命令应用更改 `docker compose up -d karaoke`。
+
 ## 接口约定 { #contract }
 
 使用 AI 编写自定义歌词提供商时，可以复制下面的提示词模板：

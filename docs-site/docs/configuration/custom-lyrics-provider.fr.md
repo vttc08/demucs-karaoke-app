@@ -22,6 +22,19 @@ Avec Docker, montez vos fichiers de fournisseur personnalisé dans le conteneur 
       - ./custom_lyrics:/app/custom_lyrics
 ```
 
+### Jetons d’API
+
+Si votre fournisseur exige un jeton et que vous souhaitez le configurer, enregistrez le jeton dans le fichier privé `.env` du projet, par exemple `MY_LYRICS_TOKEN=votre-jeton`. Lisez sa valeur dans le fournisseur avec
+
+```python
+import os
+
+token = os.getenv("MY_LYRICS_TOKEN")
+```
+
+- **Local** — Relancez Karaoke avec `uv run --env-file .env python main.py`.
+- **Docker** — Le fichier Compose fourni charge `.env`. Avec votre propre fichier Compose, ajoutez `env_file: .env` au service `karaoke`. Appliquez les changements avec `docker compose up -d karaoke`.
+
 ## Contrat { #contract }
 
 Utilisez l'IA pour écrire un fournisseur de paroles personnalisé (copiez ce modèle)

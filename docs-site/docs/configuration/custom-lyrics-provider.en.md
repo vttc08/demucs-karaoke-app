@@ -22,6 +22,19 @@ For Docker, you must mount your custom provider files into the container and set
       - ./custom_lyrics:/app/custom_lyrics
 ```
 
+### API tokens
+
+If your provider requires a token and you want to configure it, set the token in the project’s private `.env` file, for example `MY_LYRICS_TOKEN=your-token-here`. Read it in the provider with
+
+```python
+import os
+
+token = os.getenv("MY_LYRICS_TOKEN")
+```
+
+- **Local** — Restart Karaoke with `uv run --env-file .env python main.py`.
+- **Docker** — The supplied Compose file loads `.env`. With a custom Compose file, add `env_file: .env` to the `karaoke` service. Apply changes with `docker compose up -d karaoke`.
+
 ## Contract
 
 Use AI to write a custom lyrics provider (copy this template)

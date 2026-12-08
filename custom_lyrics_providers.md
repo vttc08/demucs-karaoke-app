@@ -17,6 +17,39 @@ LYRICS_PROVIDER_CUSTOM_PATHS=/app/custom_lyrics,/mnt/shared/lyrics_provider.py
 
 The loader scans directories in sorted file order and ignores non-`.py` files.
 
+### API tokens from the environment
+
+Choose a variable name specific to your provider, such as `MY_LYRICS_TOKEN`. Add these methods to your provider class and use `self.token` when authenticating the request in `fetch()`. Karaoke skips the provider when the token is missing or empty.
+
+```python
+import os
+
+
+class LyricsProvider:
+    def __init__(self):
+        self.token = os.getenv("MY_LYRICS_TOKEN")
+
+    def is_configured(self):
+        return bool(self.token)
+```
+
+Put the value in a private `.env` file in the project directory. Keep real tokens out of source control and logs.
+
+```dotenv
+MY_LYRICS_TOKEN=your-token-here
+```
+
+For a local install, start Karaoke with `uv run --env-file .env python main.py` so the plugin can read the variable. Restart with the same command after changing the token.
+
+The supplied `compose.yml` already loads `.env` through `services.karaoke.env_file`. If you maintain your own Compose file, you can pass just this variable from `.env` under the existing `karaoke` service. Run `docker compose up -d karaoke` after changing the value.
+
+```yaml
+services:
+  karaoke:
+    environment:
+      MY_LYRICS_TOKEN: "${MY_LYRICS_TOKEN}"
+```
+
 ## Contract
 
 Use AI to write a custom lyrics provider (copy this template)
