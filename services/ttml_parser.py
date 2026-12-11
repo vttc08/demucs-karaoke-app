@@ -245,3 +245,36 @@ def _local_name(tag: object) -> str:
     if "}" in text:
         return text.rsplit("}", 1)[-1]
     return text
+
+
+def ttml_to_lrc(text: str, duration: int | None = None) -> str:
+    """Build a line-timed base, preserving syllable boundaries and source spaces."""
+    root = _parse_root(text)
+    if _local_name(root.tag) not in {"tt", "ttml"}:
+        return ""
+    body = root.find("{*}body")
+    if body is None:
+        return ""
+    # ``duration`` is the media length, which for a music video can exceed the
+    # audio recording by intros and outros. Only a recording longer than the
+    # media (an extended or live version) is a reliable mismatch.
+    declared = _parse_time(body.get("dur"))
+    if duration and declared is not None and declared > duration + 4:
+        return ""
+
+    lines = []
+    for paragraph in _iter_elements(body, "p"):
+        lyric = _normalize_text("".join(paragraph.itertext()))
+        start = _parse_time(paragraph.get("begin"))
+        if start is None:
+            for span in _word_spans(paragraph):
+                start = _parse_time(span.get("begin"))
+                if start is not None:
+                    break
+        if not lyric or start is None or not 0 <= start < 60000:
+            continue
+        if duration and start > duration + 4:
+            return ""
+        minutes, remainder = divmod(round(start * 100), 6000)
+        lines.append((start, f"[{minutes:02}:{remainder // 100:02}.{remainder % 100:02}]{lyric}"))
+    return "\n".join(line for _, line in sorted(lines, key=lambda item: item[0]))

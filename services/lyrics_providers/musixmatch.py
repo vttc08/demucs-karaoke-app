@@ -11,6 +11,8 @@ from typing import Any, Optional
 
 from config import settings
 from services import lyrics_types as ls_module
+from services.chinese_lyrics_service import ChineseLyricsService
+from services.lyricsfile_builder import TimedLine, TimedWord, clean_lines, word_alternative
 from services.rate_limit import describe_http_error
 from services.lyrics_upgrades.isrc_ttml import LYRICS_STORAGE_PROVIDER, fetch_ttml_by_isrc
 
@@ -26,6 +28,7 @@ _MUSIXMATCH_PARAMS = {
 }
 _MUSIXMATCH_DISCLAIMER_RE = re.compile(r"not\s+for\s+commercial\s+use", re.IGNORECASE)
 _ISRC_RE = re.compile(r"^[A-Z]{2}[A-Z0-9]{3}\d{7}$", re.IGNORECASE)
+_chinese = ChineseLyricsService()
 
 
 class MusixmatchLyricsProvider:
@@ -127,6 +130,9 @@ class MusixmatchLyricsProvider:
                             is_synced=True,
                         ),
                     )
+            richsync = self._richsync_alternative(macro_calls, synced, resolved_song)
+            if richsync is not None:
+                alternatives += (richsync,)
             return ls_module.LyricsPayload(
                 lyrics=synced,
                 is_synced=True,
@@ -344,7 +350,8 @@ class MusixmatchLyricsProvider:
 
     @staticmethod
     def _normalize_match_text(value: str) -> str:
-        normalized = unicodedata.normalize("NFKC", value).casefold()
+        # Traditional and Simplified spellings (齊秦/齐秦) name the same song.
+        normalized = _chinese.simplify_text(unicodedata.normalize("NFKC", value)).casefold()
         normalized = re.sub(r"[^\w\s]", " ", normalized)
         return " ".join(normalized.split())
 
@@ -417,6 +424,55 @@ class MusixmatchLyricsProvider:
         if not lines:
             return None
         return "\n".join(lines)
+
+    @classmethod
+    def _richsync_alternative(
+        cls, macro_calls: dict, base_lrc: str, song: ls_module.InferredSong
+    ) -> Optional[ls_module.LyricsAlternative]:
+        """Decode ``track.richsync`` into a Lyricsfile alternative.
+
+        Each richsync line has absolute ``ts``/``te`` seconds and chunks whose
+        ``o`` offsets are relative to ``ts``; spacing chunks are separate. The
+        result is only offered when its text agrees with the subtitle base,
+        since richsync can belong to a different lyrics revision.
+        """
+        richsync = cls._extract_macro_body(macro_calls, "track.richsync.get").get("richsync")
+        body = richsync.get("richsync_body") if isinstance(richsync, dict) else None
+        if not isinstance(body, str) or not body.strip():
+            return None
+        try:
+            rows = json.loads(body)
+        except ValueError:
+            logger.info("Musixmatch richsync body is not valid JSON title=%r", song.title)
+            return None
+        if not isinstance(rows, list):
+            return None
+
+        lines = []
+        for row in rows:
+            if not isinstance(row, dict) or not isinstance(row.get("l"), list):
+                continue
+            try:
+                start, end = float(row["ts"]), float(row["te"])
+                chunks = [(str(c["c"]), start + float(c["o"])) for c in row["l"] if isinstance(c, dict)]
+            except (KeyError, TypeError, ValueError):
+                return None
+            words = tuple(
+                TimedWord(text, round(at * 1000), round((chunks[i + 1][1] if i + 1 < len(chunks) else end) * 1000))
+                for i, (text, at) in enumerate(chunks)
+            )
+            lines.append(TimedLine(round(start * 1000), words, round(end * 1000)))
+        lines = clean_lines(lines)
+
+        def flat(text: str) -> str:
+            return re.sub(r"\W+", "", text).casefold()
+
+        base_text = flat(re.sub(r"\[[^\]]*\]", "", base_lrc))
+        richsync_text = flat("".join(line.text for line in lines))
+        if difflib.SequenceMatcher(None, richsync_text, base_text, autojunk=False).ratio() < 0.8:
+            logger.info("Musixmatch richsync disagrees with subtitles; skipping title=%r", song.title)
+            return None
+        return word_alternative(lines, provider=cls.name, title=song.title, artist=song.artist)
 
     @staticmethod
     def _extract_macro_body(macro_calls: dict, *names: str) -> dict:

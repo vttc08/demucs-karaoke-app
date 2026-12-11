@@ -21,6 +21,7 @@ class InferredSong:
     title: str
     artist: Optional[str]
     source: str
+    duration: int | None = None  # Known recording length in seconds.
 
 
 @dataclass(frozen=True)

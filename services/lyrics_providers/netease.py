@@ -18,6 +18,7 @@ except ImportError:  # pragma: no cover - optional dependency
     _AES = None
 
 from services import lyrics_types as ls_module
+from services.lyricsfile_builder import TimedLine, TimedWord, clean_lines, word_alternative
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +38,9 @@ _NETEASE_MODULUS = (
 _NETEASE_TIMESTAMP_RE = re.compile(r"\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]")
 _NETEASE_CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
 _NETEASE_MAX_QUERIES = 6
+# YRC: "[line_start,line_dur](word_start,word_dur,0)text..." with absolute milliseconds.
+_NETEASE_YRC_LINE_RE = re.compile(r"^\[(\d+),(\d+)\](.*)$")
+_NETEASE_YRC_WORD_RE = re.compile(r"\((\d+),(\d+),\d+\)([^(]*(?:\((?!\d+,\d+,\d+\))[^(]*)*)")
 _NETEASE_EARLY_STOP_SCORE = 120.0
 
 
@@ -99,12 +103,24 @@ class NeteaseLyricsProvider:
             artist=", ".join(candidate.artists) if candidate.artists else inferred_song.artist,
             source=inferred_song.source,
         )
+        alternatives: tuple[ls_module.LyricsAlternative, ...] = ()
+        yrc_text = self._extract_lyric_text(lyric_payload, "yrc")
+        if is_synced and yrc_text:
+            alternative = word_alternative(
+                self._parse_yrc(yrc_text),
+                provider=self.name,
+                title=resolved_song.title,
+                artist=resolved_song.artist,
+            )
+            if alternative is not None:
+                alternatives = (alternative,)
         return ls_module.LyricsPayload(
             lyrics=lyric_text,
             is_synced=is_synced,
             provider=self.name,
             inferred_song=resolved_song,
             provider_score=float(search_debug.get("selected_score") or 0.0),
+            alternatives=alternatives,
             provider_details={
                 "song_id": candidate.song_id,
                 "song_title": candidate.title,
@@ -205,6 +221,7 @@ class NeteaseLyricsProvider:
             "kv": -1,
             "tv": -1,
             "rv": -1,
+            "yv": -1,
         }
         try:
             data = await self._request_lyrics_weapi(payload)
@@ -231,7 +248,7 @@ class NeteaseLyricsProvider:
         return data
 
     async def _request_lyrics_legacy(self, song_id: int) -> Optional[dict[str, Any]]:
-        params = {"os": "pc", "id": song_id, "lv": -1, "kv": -1, "tv": -1}
+        params = {"os": "pc", "id": song_id, "lv": -1, "kv": -1, "tv": -1, "yv": -1}
         headers = {**self.headers, "Cookie": "appver=1.5.0.75771;"}
         try:
             async with ls_module.httpx.AsyncClient(
@@ -481,6 +498,22 @@ class NeteaseLyricsProvider:
             return None
         stripped = text.strip()
         return stripped or None
+
+    @staticmethod
+    def _parse_yrc(text: str) -> list[TimedLine]:
+        """Decode NetEase YRC; JSON credit lines (``{"t":...}``) are skipped."""
+        lines = []
+        for raw in text.splitlines():
+            match = _NETEASE_YRC_LINE_RE.match(raw.strip())
+            if match is None:
+                continue
+            line_start, line_duration, body = int(match.group(1)), int(match.group(2)), match.group(3)
+            words = tuple(
+                TimedWord(word.group(3), int(word.group(1)), int(word.group(1)) + int(word.group(2)))
+                for word in _NETEASE_YRC_WORD_RE.finditer(body)
+            )
+            lines.append(TimedLine(line_start, words, line_start + line_duration))
+        return clean_lines(lines)
 
     @staticmethod
     def _looks_synced(lyrics: str) -> bool:

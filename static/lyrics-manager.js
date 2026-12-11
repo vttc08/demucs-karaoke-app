@@ -343,7 +343,7 @@ class LyricsManager {
     if (trigger === 'auto' && this.state.channel) {
       payload.channel = this.state.channel;
     }
-    if (trigger === 'auto' && this.state.durationSeconds) {
+    if (this.state.durationSeconds) {
       payload.duration = this.state.durationSeconds;
     }
 

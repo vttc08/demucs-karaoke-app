@@ -20,14 +20,17 @@ from services.lyrics_provider_config import (
 from services.lyrics_providers import MusixmatchLyricsProvider
 from services.lyrics_resolver import LyricsResolver, provider_health
 from services.lyrics_service import LyricsService
-from services.lyrics_types import InferredSong, LyricsPayload
+from services.lyrics_types import InferredSong, LyricsAlternative, LyricsPayload
 from services.runtime_settings_service import RuntimeSettingsService
 from .common import db_session  # noqa: F401 - fixture
 
 
 class _Provider:
-    def __init__(self, name, *, score=50.0, synced=True, delay=0.0, raises=None, timeout=None, configured=True):
+    def __init__(
+        self, name, *, score=50.0, synced=True, delay=0.0, raises=None, timeout=None, configured=True, alternatives=(),
+    ):
         self.name = name
+        self.alternatives = alternatives
         self.score = score
         self.synced = synced
         self.delay = delay
@@ -54,6 +57,7 @@ class _Provider:
             provider=self.name,
             inferred_song=inferred_song,
             provider_score=self.score,
+            alternatives=self.alternatives,
         )
 
 
@@ -122,6 +126,27 @@ def test_resolver_continues_waves_until_synced_good_result():
 
     assert trace.waves == 3
     assert payload.provider == "c"
+
+
+WORD_TTML = (
+    '<tt><body><p begin="1s" end="3s"><span begin="1s" end="2s">a</span>'
+    '<span begin="2s" end="3s">b</span></p></body></tt>'
+)
+
+
+def test_resolver_prefers_good_word_timed_result_over_higher_line_score():
+    word = LyricsAlternative(WORD_TTML, "ttml", "words", True)
+    broken = LyricsAlternative("<tt><body><p begin='1s'>a b</p></body></tt>", "ttml", "broken", True)
+    providers = [
+        _Provider("lines", score=240.0),
+        _Provider("words", score=120.0, alternatives=(word,)),
+        _Provider("weak", score=60.0, alternatives=(word,)),
+        _Provider("broken", score=130.0, alternatives=(broken,)),
+    ]
+
+    payload, _trace = _resolve(_plan(*providers), concurrency=4)
+
+    assert payload.provider == "words"
 
 
 def test_resolver_prefers_builtin_on_score_tie():

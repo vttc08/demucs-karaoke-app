@@ -2,7 +2,7 @@
 
 Settings:
 - ``lyrics_provider_order``: JSON list ``[{"name": "netease", "enabled": true}, ...]``.
-  Providers missing from the list are appended (enabled) in discovery order;
+  Providers missing from the list are appended with their default enabled state in discovery order;
   unknown names are ignored, so installing or removing a custom provider never
   needs a settings migration.
 - ``lyrics_provider_primary``: provider tried alone before the fallback waves.
@@ -24,7 +24,11 @@ from services.lyrics_types import LyricsProvider
 
 logger = logging.getLogger(__name__)
 
-BUILTIN_PROVIDER_NAMES: tuple[str, ...] = ("musixmatch", "netease", "lrclib")
+BUILTIN_PROVIDER_NAMES: tuple[str, ...] = (
+    "musixmatch", "netease", "lrclib", "betterlyrics", "binilyrics", "kugou", "lyricsplus",
+)
+# Built-ins that start disabled; ``LYRICS_PROVIDER_<NAME>_ENABLED`` sets the initial state.
+OPT_IN_PROVIDER_NAMES = frozenset({"betterlyrics", "binilyrics", "kugou", "lyricsplus"})
 DEFAULT_PRIMARY_PROVIDER = "musixmatch"
 LEGACY_PROVIDER_TOGGLES = {
     "netease": "lyrics_provider_netease_enabled",
@@ -131,12 +135,17 @@ def build_provider_plan(
     entries = []
     for name in ordered_names:
         provider, is_custom = discovered[name]
+        default_enabled = (
+            is_custom
+            or name not in OPT_IN_PROVIDER_NAMES
+            or bool(getattr(settings, f"lyrics_provider_{name}_enabled", False))
+        )
         entries.append(
             ProviderPlanEntry(
                 provider=provider,
                 name=name,
                 is_custom=is_custom,
-                enabled=stored_enabled.get(name, True) and (is_custom or legacy_toggle_enabled(name)),
+                enabled=stored_enabled.get(name, default_enabled) and (is_custom or legacy_toggle_enabled(name)),
                 configured=_is_configured(provider),
             )
         )

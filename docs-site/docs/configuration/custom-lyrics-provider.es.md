@@ -22,6 +22,19 @@ En Docker, debe montar los archivos de su proveedor personalizado en el contened
       - ./custom_lyrics:/app/custom_lyrics
 ```
 
+### Tokens de API
+
+Si tu proveedor requiere un token y quieres configurarlo, guarda el token en el archivo privado `.env` del proyecto, por ejemplo `MY_LYRICS_TOKEN=tu-token`. Léelo en el proveedor con
+
+```python
+import os
+
+token = os.getenv("MY_LYRICS_TOKEN")
+```
+
+- **Local** — Reinicia Karaoke con `uv run --env-file .env python main.py`.
+- **Docker** — El archivo Compose incluido carga `.env`. Si usas uno propio, añade `env_file: .env` al servicio `karaoke`. Aplica los cambios con `docker compose up -d karaoke`.
+
 ## Contrato
 
 Use IA para escribir un proveedor de letras personalizado (copie esta plantilla)
@@ -58,7 +71,9 @@ Requisitos:
 
 ## Orden, proveedor principal y recarga { #order-primary-provider-and-reloading }
 
-- Los proveedores personalizados aparecen en **Ajustes > Descargas > Letras Proveedores** junto a los integrados (`musixmatch`, `netease`, `lrclib`). Elija el **Proveedor predeterminado** en el menú desplegable. En **Proveedores de respaldo**, active los demás proveedores que quiera usar y defina su orden.
+- Los proveedores personalizados aparecen en **Ajustes > Descargas > Letras Proveedores** junto a los integrados (`musixmatch`, `netease`, `lrclib`, `betterlyrics`, `binilyrics`, `kugou`, `lyricsplus`). Elija el **Proveedor predeterminado** en el menú desplegable. En **Proveedores de respaldo**, active los demás proveedores que quiera usar y defina su orden.
+- Better Lyrics y BiniLyrics están desactivados por defecto. Actívelos aquí para obtener letras sincronizadas por línea y, cuando esté disponible, TTML sincronizado por palabra.
+- KuGou y LyricsPlus también están desactivados por defecto. KuGou cubre bien las canciones chinas con sincronización por carácter; LyricsPlus devuelve JSON con sincronización por sílaba. Ambos añaden una alternativa Lyricsfile sincronizada por palabra.
 - Primero se consulta solo al proveedor principal. Si devuelve un resultado, se usa directamente. Si no encuentra nada, se consulta a los demás proveedores activos de arriba abajo, en grupos de tres. En cuanto el mejor resultado esté sincronizado y tenga una puntuación de 100 o más, se omiten los proveedores restantes. Coloque sus proveedores preferidos al principio de la lista.
 - Si el `name` de un proveedor personalizado coincide con el de uno integrado (por ejemplo, `name = "musixmatch"`), lo **reemplaza**. Así puede corregir un proveedor que ha dejado de funcionar sin esperar a una actualización de la aplicación.
 - Los archivos de proveedores se recargan automáticamente cuando cambian en disco. Los cambios se aplican en la siguiente búsqueda de letras sin reiniciar la aplicación.

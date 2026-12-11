@@ -22,6 +22,19 @@ LYRICS_PROVIDER_CUSTOM_PATHS=/app/custom_lyrics,/mnt/shared/lyrics_provider.py
       - ./custom_lyrics:/app/custom_lyrics
 ```
 
+### API 令牌
+
+如果歌词来源需要令牌，而且你想配置它，可以在项目的私有 `.env` 文件中设置令牌，例如 `MY_LYRICS_TOKEN=你的令牌`。在歌词来源中读取令牌
+
+```python
+import os
+
+token = os.getenv("MY_LYRICS_TOKEN")
+```
+
+- **本地** — 使用以下命令重启 Karaoke `uv run --env-file .env python main.py`。
+- **Docker** — 自带的 Compose 文件会加载 `.env`。如使用自定义 Compose 文件，请在 `karaoke` 服务中添加 `env_file: .env`。使用以下命令应用更改 `docker compose up -d karaoke`。
+
 ## 接口约定 { #contract }
 
 使用 AI 编写自定义歌词提供商时，可以复制下面的提示词模板：
@@ -58,7 +71,9 @@ class LyricsProvider:
 
 ## 查询顺序、默认来源和重新加载 { #order-primary-provider-and-reloading }
 
-- 在**设置 > 下载 > 歌词来源**中，自定义提供商与内置的 `musixmatch`、`netease` 和 `lrclib` 一起列出。在下拉菜单中选择**默认来源**，然后在**备用来源**中勾选其他需要的来源并调整顺序。
+- 在**设置 > 下载 > 歌词来源**中，自定义提供商与内置的 `musixmatch`、`netease`、`lrclib`、`betterlyrics`、`binilyrics`、`kugou` 和 `lyricsplus` 一起列出。在下拉菜单中选择**默认来源**，然后在**备用来源**中勾选其他需要的来源并调整顺序。
+- Better Lyrics 和 BiniLyrics 默认关闭。可在此启用，获取逐行同步歌词，以及可用的逐字同步 TTML 歌词。
+- KuGou 和 LyricsPlus 同样默认关闭。KuGou 对中文歌曲覆盖较好，提供逐字时间；LyricsPlus 返回带音节时间的 JSON。两者都会生成逐字同步的 Lyricsfile 备选歌词。
 - 应用首先单独查询默认来源，只要找到歌词就会使用。若无结果，应用会按列表顺序查询其余已启用的来源，每次最多三个。如果目前得分最高的结果是同步歌词且得分达到 100，就会停止查询。把你最信任的备用来源排在前面。
 - 如果自定义提供商的 `name` 与内置提供商相同（例如 `name = "musixmatch"`），它会**替换**该内置提供商。内置提供商失效时，你可以用这种方式修复，无需等待应用更新。
 - 修改磁盘上的提供商文件后，应用会在下一次查询歌词时自动重新加载，无需重启。

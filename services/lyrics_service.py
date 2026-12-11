@@ -5,6 +5,7 @@ import json
 import logging
 import math
 import re
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Optional
 
@@ -59,14 +60,8 @@ class LyricsService:
 
     @staticmethod
     def _build_default_providers() -> list[LyricsProvider]:
-        default_providers: list[LyricsProvider] = []
-        if settings.musixmatch_token.strip():
-            default_providers.append(MusixmatchLyricsProvider())
-        if settings.lyrics_provider_netease_enabled:
-            default_providers.append(NeteaseLyricsProvider())
-        if settings.lyrics_provider_lrclib_enabled:
-            default_providers.append(LRCLibLyricsProvider())
-        return default_providers
+        plan = build_provider_plan(builtin_lyrics_providers(), [])
+        return [entry.provider for entry in plan.entries if entry.active]
 
     def _get_custom_providers(self) -> list[LyricsProvider]:
         """Load custom providers; the loader re-imports files whose mtime changed."""
@@ -186,6 +181,8 @@ class LyricsService:
             inferred_song = InferredSong(title=lookup_title, artist=artist, source="input")
         if not inferred_song.title:
             return None, inferred_song
+        if duration:
+            inferred_song = replace(inferred_song, duration=duration)
         plan = self.build_provider_plan()
         payload, _trace = await self._resolver.resolve(inferred_song, plan)
         if payload is not None:

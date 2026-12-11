@@ -22,6 +22,19 @@ For Docker, you must mount your custom provider files into the container and set
       - ./custom_lyrics:/app/custom_lyrics
 ```
 
+### API tokens
+
+If your provider requires a token and you want to configure it, set the token in the project’s private `.env` file, for example `MY_LYRICS_TOKEN=your-token-here`. Read it in the provider with
+
+```python
+import os
+
+token = os.getenv("MY_LYRICS_TOKEN")
+```
+
+- **Local** — Restart Karaoke with `uv run --env-file .env python main.py`.
+- **Docker** — The supplied Compose file loads `.env`. With a custom Compose file, add `env_file: .env` to the `karaoke` service. Apply changes with `docker compose up -d karaoke`.
+
 ## Contract
 
 Use AI to write a custom lyrics provider (copy this template)
@@ -58,7 +71,9 @@ Requirements:
 
 ## Order, primary provider, and reloading
 
-- Custom providers appear in **Settings > Downloads > Lyrics Providers** next to the built-in ones (`musixmatch`, `netease`, `lrclib`). Choose the **Default provider** from the dropdown. Under **Backup providers**, enable the others you want to use and set their order.
+- Custom providers appear in **Settings > Downloads > Lyrics Providers** next to the built-in ones (`musixmatch`, `netease`, `lrclib`, `betterlyrics`, `binilyrics`, `kugou`, `lyricsplus`). Choose the **Default provider** from the dropdown. Under **Backup providers**, enable the others you want to use and set their order.
+- Better Lyrics and BiniLyrics are disabled by default. Enable them here for line-synced lyrics and word-timed TTML when available.
+- KuGou and LyricsPlus are also disabled by default. KuGou covers Chinese songs well with per-character timing; LyricsPlus returns JSON with syllable timing. Both add a word-timed Lyricsfile alternative.
 - The primary provider is tried alone first, and any result it returns is used. If it finds nothing, the other enabled providers are tried from top to bottom, 3 at a time. Once the best result so far is synced and scores 100 or more, the remaining providers are skipped, so put your favourite providers near the top.
 - If a custom provider's `name` matches a built-in provider (for example `name = "musixmatch"`), it **replaces** that built-in. Use this to patch a broken provider without waiting for an app update.
 - Provider files are reloaded automatically when they change on disk, so edits take effect on the next lyrics lookup without restarting the app.
