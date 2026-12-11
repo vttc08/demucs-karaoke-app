@@ -6,6 +6,8 @@ import asyncio
 import json
 import importlib
 import logging
+import subprocess
+import sys
 import time
 import threading
 import zipfile
@@ -20,8 +22,8 @@ from fastapi.testclient import TestClient
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-if str(REPO_ROOT) not in __import__("sys").path:
-    __import__("sys").path.insert(0, str(REPO_ROOT))
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 demucs_app = importlib.import_module("demucs_svc.app")
 demucs_models = importlib.import_module("demucs_svc.models")
@@ -125,19 +127,39 @@ def test_demucs_job_upload_rejects_configured_size(monkeypatch, tmp_path):
     assert list(demucs_app.INCOMING_ROOT.iterdir()) == []
 
 
-def test_separate_config_defaults_and_mp3_bitrate():
-    config = demucs_models.SeparateConfig(output_format="mp3")
-    assert config.model == "htdemucs"
-    assert config.device == "cuda"
-    assert config.output_format == "mp3"
-    assert config.mp3_bitrate == 320
-    assert config.transcription_model == "tiny"
-    assert config.align_language == "en"
-    assert config.detect_language is False
-    assert config.use_synced_lyrics is False
-    assert config.whisperx_preload_models == "transcription=tiny,align=en"
-    assert config.separation_backend == "demucs"
-    assert config.sherpa_spleeter_model == "fp16"
+@pytest.mark.parametrize(
+    ("overrides", "device", "bitrate"),
+    [({}, "cuda", 320), ({"DEMUCS_DEVICE": "cpu", "DEMUCS_MP3_BITRATE": "192"}, "cpu", 192)],
+    ids=["factory-defaults", "worker-overrides"],
+)
+def test_separate_config_defaults_and_mp3_bitrate(tmp_path, overrides, device, bitrate):
+    # Settings and request defaults are bound at import time.
+    result = subprocess.check_output(
+        [
+            sys.executable, "-c",
+            "from demucs_svc.models import SeparateConfig; "
+            "print(SeparateConfig(output_format='mp3').model_dump_json())",
+        ],
+        cwd=REPO_ROOT,
+        env={
+            "DEMUCS_ENV_FILE": str(tmp_path / ".env"),
+            "DEMUCS_IO_ROOT": str(tmp_path / "io"),
+            **overrides,
+        },
+        text=True,
+    )
+    config = json.loads(result)
+    assert config["model"] == "htdemucs"
+    assert config["device"] == device
+    assert config["output_format"] == "mp3"
+    assert config["mp3_bitrate"] == bitrate
+    assert config["transcription_model"] == "tiny"
+    assert config["align_language"] == "en"
+    assert config["detect_language"] is False
+    assert config["use_synced_lyrics"] is False
+    assert config["whisperx_preload_models"] == "transcription=tiny,align=en"
+    assert config["separation_backend"] == "demucs"
+    assert config["sherpa_spleeter_model"] == "fp16"
 
 
 def test_sherpa_model_variants_resolve_expected_model_pairs(tmp_path):
@@ -401,6 +423,7 @@ def test_startup_logs_whisperx_preload_failure(monkeypatch, caplog):
     def fail_preload(*args, **kwargs):
         raise RuntimeError("No Demucs in this virtualenv")
 
+    monkeypatch.setattr(demucs_app.settings, "demucs_device", "cpu")
     monkeypatch.setattr(demucs_app, "preload_models", fail_preload)
     monkeypatch.setattr(
         demucs_app.subprocess,
