@@ -550,11 +550,12 @@
                             <span class="truncate">{{ t('queue.lyrics_upload_short') }}</span>
                         </button>
                     </div>
-                    <div class="flex items-center">
+                    <div class="flex flex-wrap items-center gap-2">
                         <button id="queue-config-lyrics-downgrade-btn" type="button" class="hidden inline-flex items-center gap-1 rounded-full bg-tertiary/20 px-2 py-1 text-[10px] font-bold text-tertiary transition-all hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50">
                             <span data-lyrics-toggle-icon class="material-symbols-outlined text-sm">auto_awesome</span>
                             <span data-lyrics-toggle-label>{{ t('lyrics.upgrade_ttml') }}</span>
                         </button>
+                        {% with ffs_id='queue-config-lyrics-ffsubsync-toggle' %}{% include '_ffsubsync_toggle.html' %}{% endwith %}
                         <input id="queue-config-lyrics-file" type="file" class="hidden" accept=".lrc,.txt,.json,.ttml" />
                     </div>
 

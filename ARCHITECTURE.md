@@ -512,7 +512,7 @@ The stage page uses a websocket-first model:
 ## Durable processing tasks
 
 - `processing_tasks` is the durable processing/restart model:
-  - `task_type` (`queue_prepare`, `media_karaoke`, `media_karaoke_align`, `media_lyrics_align`)
+  - `task_type` (`queue_prepare`, `media_karaoke`, `media_karaoke_align`, `media_lyrics_align`, `media_lyrics_ffsubsync`)
   - `source_kind` (`youtube`, `library_media`, `uploaded_media`)
   - target linkage to queue and/or media rows
   - coarse durable `status` (`pending`, `downloading`, `processing`, `done`, `failed`, `canceled`)
@@ -524,6 +524,19 @@ The stage page uses a websocket-first model:
 - Media lyrics alignment uses the same durable task/progress infrastructure. `media_karaoke_align`
   runs vocal separation plus WhisperX alignment when guide vocals are missing; `media_lyrics_align`
   reuses an existing `vocals_path` and replaces `lyrics_path` with the aligned JSON sidecar.
+- ffsubsync timing correction for word-synced JSON lyrics (TTML/Lyricsfile upgrades or existing
+  `.json` sidecars) runs on the main server, not the Demucs host:
+  - requested with `ffsubsync_lyrics` on `POST /api/queue/`, `POST /api/media/upload` and
+    `PATCH /api/media/{id}`; persisted as `queue_items.requested_lyrics_ffsubsync` /
+    `processing_tasks.ffsubsync_lyrics`
+  - when vocals already exist, a standalone `media_lyrics_ffsubsync` task runs; otherwise the
+    karaoke task runs an `ffsubsync` stage after Demucs installs the vocals sidecar (failure there is
+    logged and the unsynced lyrics are kept; a standalone failure fails the task)
+  - `services/lyrics_ffsubsync_service.py` stores each word as an offset from its line start, writes
+    one SRT event per line, runs `adapters/ffsubsync.py` (`ffsubsync <vocals> -i in.srt -o out.srt`)
+    against the separated vocals, then re-applies the word offsets to the shifted lines; the original
+    JSON is backed up once to `CACHE_PATH/lyrics_ffsubsync/<stem>.original.json`
+  - ffsubsync applies one global shift (intro/outro offsets), so mid-song edits are not corrected
 
 ## Live task progress architecture
 

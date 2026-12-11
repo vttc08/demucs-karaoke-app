@@ -188,3 +188,15 @@ There is no easy CPU-only alternative to WhisperX. A typical three-minute song m
 TTML timings are official music-lyrics timings, typically matching the original song release rather than a particular video edit. They are not a good fit for music videos with intros, outros, or other edits because the lyrics can become offset from the video. Use TTML for non-music videos with the original song timing or for uploaded MP3 files; use WhisperX when the video includes extra or changed sections.
 
 Using `Sherpa+Spleeter` with a TTML upgrade provides the fastest and best-case karaoke experience on CPU-only devices.
+
+#### Fix video timing with ffsubsync { #ffsubsync }
+
+When upgraded lyrics are selected, a **Sync with ffsubsync** switch appears next to **Restore LRC**. It is on by default. After vocal separation, [ffsubsync](https://github.com/smacke/ffsubsync) compares the lyric lines with the separated vocals track and shifts all the lyrics to match the video. The word timing inside each line is kept. This is useful for official music videos with an intro or outro that the original song release does not have.
+
+For songs that already have word-synchronized lyrics, open **Edit Media Details** and turn on **Re-sync lyrics timing (ffsubsync)**, then save. If the song has not been separated yet, the sync runs after karaoke processing finishes.
+
+!!! warning "Limitations"
+
+    - ffsubsync applies **one timing shift to the whole song**. It fixes a lead-in or trailing intro and outro, but not a music video with gaps, skits, or edits **in the middle** of the song. Each section after such a gap stays out of sync. Use WhisperX for those videos.
+    - It needs a separated vocals track, so it always runs after (or reuses) vocal separation.
+    - It cannot fix lyrics from a different version of the song, such as a live, remixed, or radio edit with different lyrics.

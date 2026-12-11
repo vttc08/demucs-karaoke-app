@@ -188,3 +188,15 @@ Non esiste un'alternativa semplice a WhisperX per i dispositivi con la sola CPU.
 I timestamp TTML si basano in genere sulla versione ufficiale del brano, non su una specifica versione del video. Non sono quindi adatti ai video musicali con introduzioni, finali o altre modifiche: i testi potrebbero risultare fuori sincrono. Usa il TTML per video che mantengono la durata originale del brano o per file MP3 caricati; usa WhisperX se il video contiene sezioni aggiuntive.
 
 Combinare `Sherpa+Spleeter` con testi TTML offre la soluzione più rapida sui dispositivi con la sola CPU.
+
+#### Correggere la sincronizzazione del video con ffsubsync {#ffsubsync}
+
+Quando sono selezionati testi aggiornati, accanto a **Ripristina LRC** compare l'interruttore **Sincronizza con ffsubsync**, attivo per impostazione predefinita. Dopo la separazione della voce, [ffsubsync](https://github.com/smacke/ffsubsync) confronta le righe del testo con la traccia vocale separata e sposta l'intero testo per allinearlo al video. I tempi delle parole all'interno di ogni riga vengono mantenuti. È utile per i video musicali ufficiali con un'introduzione o un finale assenti nella versione originale del brano.
+
+Per i brani che hanno già testi sincronizzati parola per parola, apri **Modifica dettagli file**, attiva **Risincronizza il testo (ffsubsync)** e salva. Se il brano non è ancora stato separato, la sincronizzazione viene eseguita al termine dell'elaborazione karaoke.
+
+!!! warning "Limitazioni"
+
+    - ffsubsync applica **un unico spostamento a tutto il brano**. Corregge introduzioni e finali, ma non i video musicali con pause, scenette o modifiche **a metà** del brano: le sezioni successive restano fuori sincrono. Per questi video usa WhisperX.
+    - Richiede la traccia vocale separata, quindi viene sempre eseguito dopo la separazione della voce (o la riutilizza).
+    - Non può correggere testi di un'altra versione del brano, come una versione live, un remix o un radio edit con testo diverso.

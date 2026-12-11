@@ -10,6 +10,8 @@ from sqlalchemy import func
 from models import MediaItem, ProcessingTask, QueueItem, QueueItemCreate, QueueItemResponse, QueueStatus
 from services.known_artists import known_artists
 from config import settings
+from adapters.ffsubsync import FFSubsyncAdapter
+from services.lyrics_ffsubsync_service import lyrics_is_word_synced_json
 from services.media_naming import build_media_stem
 from services.media_thumbnail_service import MediaThumbnailService
 from services.task_stream_service import task_stream_manager
@@ -117,7 +119,7 @@ class QueueService:
                 media_item.youtube_id,
                 media_item.id,
             )
-        if (item.is_karaoke or item.align_lyrics) and item.lyrics_text:
+        if (item.is_karaoke or item.align_lyrics or item.ffsubsync_lyrics) and item.lyrics_text:
             self.store_lyrics_sidecar(
                 media_item,
                 item.lyrics_text,
@@ -128,11 +130,15 @@ class QueueService:
         normalized_requester_id = self._normalize_optional_metadata(requester_id)
         normalized_owner_guest_id = self._normalize_optional_metadata(owner_guest_id)
 
+        ffsubsync_lyrics, ffsubsync_warning = self.resolve_ffsubsync_request(
+            media_item, requested=item.ffsubsync_lyrics, karaoke_requested=item.is_karaoke
+        )
         db_item = QueueItem(
             media_id=media_item.id,
             position=self.append_to_end(db),
             requested_karaoke=item.is_karaoke,
-            requested_lyrics_alignment=item.align_lyrics,
+            requested_lyrics_alignment=item.align_lyrics and not ffsubsync_lyrics,
+            requested_lyrics_ffsubsync=ffsubsync_lyrics,
             user_id=normalized_owner_guest_id or normalized_requester_id,
             session_id=self._normalize_optional_metadata(requester_session_id),
             requester_name=self._normalize_optional_metadata(requester_name),
@@ -148,7 +154,34 @@ class QueueService:
         db.commit()
         db.refresh(db_item)
 
-        return self._to_response(db_item)
+        response = self._to_response(db_item)
+        response.ffsubsync_warning = ffsubsync_warning
+        return response
+
+    @classmethod
+    def has_vocals_file(cls, vocals_url: str | None) -> bool:
+        path = cls._media_url_to_file(vocals_url)
+        return path is not None and path.is_file()
+
+    def resolve_ffsubsync_request(
+        self, media_item: MediaItem, *, requested: bool, karaoke_requested: bool,
+    ) -> tuple[bool, str | None]:
+        if not requested:
+            return False, None
+        if not FFSubsyncAdapter.is_available():
+            return False, "ffsubsync_unavailable"
+        vocals_url, lyrics_url = self._repair_sidecar_fields(
+            media_item.media_path, media_item.vocals_path, media_item.lyrics_path
+        )
+        lyrics_path = self._media_url_to_file(lyrics_url)
+        if lyrics_path is None or not lyrics_is_word_synced_json(lyrics_path):
+            return False, "ffsubsync_requires_word_synced_json"
+        if not karaoke_requested and not self.has_vocals_file(vocals_url):
+            return False, "ffsubsync_requires_vocals"
+        # Persist any sidecars discovered by the edit manifest so the worker uses them.
+        media_item.vocals_path = vocals_url
+        media_item.lyrics_path = lyrics_url
+        return True, None
 
     def get_queue(
         self,
@@ -816,6 +849,7 @@ class QueueService:
             artist=media.artist,
             requested_by_name=item.requester_name,
             is_karaoke=bool(item.requested_karaoke),
+            ffsubsync_lyrics=bool(item.requested_lyrics_ffsubsync),
             status=QueueStatus(item.status),
             thumbnail=self._thumbnail_for_media(media_path, media.youtube_id),
             media_path=media_path,

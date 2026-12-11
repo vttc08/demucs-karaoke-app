@@ -24,6 +24,9 @@ const editLyricsGoogleBtn = document.getElementById("media-edit-lyrics-google-bt
 const editLyricsUploadBtn = document.getElementById("media-edit-lyrics-upload-btn");
 const editLyricsFileInput = document.getElementById("media-edit-lyrics-file");
 const editLyricsAlignToggle = document.getElementById("media-edit-lyrics-align-toggle");
+const editFfsubsyncRow = document.getElementById("media-edit-ffsubsync-row");
+const editFfsubsyncToggle = document.getElementById("media-edit-ffsubsync-toggle");
+const editFfsubsyncStatus = document.getElementById("media-edit-ffsubsync-status");
 const editLyricsAlignStatus = document.getElementById("media-edit-lyrics-align-status");
 const editFilenamePreview = document.getElementById("media-edit-filename-preview");
 const editFilesList = document.getElementById("media-edit-files-list");
@@ -57,6 +60,7 @@ function initializeMediaEditLyricsManager() {
         uploadBtn: '#media-edit-lyrics-upload-btn',
         downgradeBtn: '#media-edit-lyrics-downgrade-btn',
         upgradeHint: '#media-edit-lyrics-upgrade-hint',
+        ffsubsyncToggle: '#media-edit-lyrics-ffsubsync-toggle',
         fileInput: '#media-edit-lyrics-file',
         whisperxLanguageInput: '#media-edit-lyrics-whisperx-language-code',
         processLinesToggle: '#lyrics-process-lines-toggle',
@@ -172,6 +176,9 @@ let activeEditLyricsBaselineHash = "";
 let activeEditLyricsBaselineFormat = "";
 let activeEditLyricsBaselineProvider = "";
 let activeEditLyricsIsCdg = false;
+let activeEditHasVocals = false;
+let activeEditLyricsWordSynced = false;
+let activeEditFfsubsyncResync = false;
 let activeEditLyricsLoadToken = 0;
 let activeEditLyricsLoadPromise = null;
 let activeEditInitialTitle = "";
@@ -301,8 +308,48 @@ function resetMediaEditLyricsState() {
     activeEditLyricsBaselineFormat = "";
     activeEditLyricsBaselineProvider = "";
     activeEditLyricsIsCdg = false;
+    activeEditHasVocals = false;
+    activeEditLyricsWordSynced = false;
+    activeEditFfsubsyncResync = false;
     activeEditLyricsLoadToken += 1;
     activeEditLyricsLoadPromise = null;
+}
+
+function isMediaEditFfsubsyncResyncApplicable(state = lyricsManager?.getState?.()) {
+    return Boolean(
+        editFfsubsyncRow &&
+        !activeEditLyricsIsCdg &&
+        activeEditLyricsWordSynced &&
+        state?.lyricsEnabled &&
+        state?.format === "json"
+    );
+}
+
+function canRunMediaEditFfsubsyncResync() {
+    return Boolean(activeEditHasVocals || activeEditHasMulti || editAiToggle?.checked);
+}
+
+function updateMediaEditFfsubsyncRow(state = lyricsManager?.getState?.()) {
+    if (!editFfsubsyncRow) return;
+    const applicable = isMediaEditFfsubsyncResyncApplicable(state);
+    editFfsubsyncRow.classList.toggle("hidden", !applicable);
+    if (!applicable) {
+        activeEditFfsubsyncResync = false;
+        return;
+    }
+    const hasVocals = Boolean(activeEditHasVocals || activeEditHasMulti);
+    const canRun = canRunMediaEditFfsubsyncResync();
+    if (!canRun) {
+        activeEditFfsubsyncResync = false;
+    }
+    setSwitchToggleState(editFfsubsyncToggle, activeEditFfsubsyncResync, !canRun);
+    if (editFfsubsyncStatus) {
+        let key = "media.ffsubsync_resync_detail";
+        if (!hasVocals) {
+            key = canRun ? "media.ffsubsync_resync_after_karaoke" : "media.ffsubsync_resync_needs_vocals";
+        }
+        editFfsubsyncStatus.textContent = t(key);
+    }
 }
 
 function resetMediaEditInitialState() {
@@ -315,6 +362,7 @@ function resetMediaEditInitialState() {
 function updateMediaEditLyricsControls() {
     if (!lyricsManager) return;
     const state = lyricsManager.getState();
+    updateMediaEditFfsubsyncRow(state);
     const isCdg = Boolean(activeEditLyricsIsCdg);
     const isEnabled = Boolean(state.lyricsEnabled);
     const isSynced = Boolean(isEnabled && state.format === "json");
@@ -1603,6 +1651,8 @@ function openEditModal(itemNode, { syncHistory = true } = {}) {
     const hasMulti = itemNode.dataset.hasMultiTrack === "true";
     const hasLyrics = itemNode.dataset.hasLyrics === "true";
     const lyricsKind = String(itemNode.dataset.lyricsKind || "").trim().toLowerCase();
+    const hasVocals = itemNode.dataset.hasVocals === "true";
+    const lyricsWordSynced = itemNode.dataset.lyricsWordSynced === "true";
 
     if (!itemId || !currentTitle) {
         return;
@@ -1615,6 +1665,9 @@ function openEditModal(itemNode, { syncHistory = true } = {}) {
     resetMediaEditInitialState();
     activeEditLyricsPath = lyricsPath;
     activeEditLyricsIsCdg = isCdgLyricsPath(lyricsPath, lyricsKind);
+    activeEditHasVocals = hasVocals;
+    activeEditLyricsWordSynced = lyricsWordSynced;
+    activeEditFfsubsyncResync = false;
     activeEditInitialTitle = currentTitle;
     activeEditInitialArtist = currentArtist;
     activeEditInitialRenameOnDisk = true;
@@ -1673,6 +1726,9 @@ function openEditModal(itemNode, { syncHistory = true } = {}) {
 
     // Initialize lyrics manager with current metadata
     initializeMediaEditLyricsManager();
+    if (lyricsUIAdapter) {
+        lyricsUIAdapter.ffsubsyncEnabled = true;
+    }
     if (lyricsManager) {
         lyricsManager.reset();
         lyricsManager.setMetadata(currentTitle, currentArtist, currentTitle);
@@ -1766,6 +1822,13 @@ async function saveEditModal(event) {
         currentLyricsFormat !== "json"
     );
     const lyricsChanged = Boolean(currentLyricsText) && currentLyricsHash !== activeEditLyricsBaselineHash;
+    const ffsubsyncUpgradeRequested = Boolean(!activeEditLyricsIsCdg && lyricsUIAdapter?.isFfsubsyncRequested());
+    const ffsubsyncResyncRequested = Boolean(
+        activeEditFfsubsyncResync &&
+        isMediaEditFfsubsyncResyncApplicable(currentLyricsState) &&
+        canRunMediaEditFfsubsyncResync()
+    );
+    const ffsubsyncRequested = ffsubsyncUpgradeRequested || ffsubsyncResyncRequested;
     const titleChanged = nextTitle !== activeEditInitialTitle;
     const artistChanged = nextArtist !== activeEditInitialArtist;
     const renameChanged = renameOnDisk !== activeEditInitialRenameOnDisk;
@@ -1782,7 +1845,8 @@ async function saveEditModal(event) {
         !renameChanged &&
         !aiChanged &&
         !alignChanged &&
-        !lyricsPayloadChanged;
+        !lyricsPayloadChanged &&
+        !ffsubsyncRequested;
     if (noChanges) {
         closeEditModal();
         return;
@@ -1800,6 +1864,7 @@ async function saveEditModal(event) {
             rename_on_disk: renameOnDisk,
             is_karaoke: aiRequested,
             align_lyrics: alignRequested,
+            ffsubsync_lyrics: ffsubsyncRequested,
         };
 
         // Add lyrics if available
@@ -1841,6 +1906,12 @@ async function saveEditModal(event) {
             showToast(t(warningKey, {
                 detail: payload.karaoke_warning_detail || t("queue.demucs_unavailable"),
             }));
+        } else if (payload.ffsubsync_warning) {
+            const warningKey = `lyrics.ffsubsync_warning_${payload.ffsubsync_warning}`;
+            const warningText = t(warningKey);
+            showToast(warningText && warningText !== warningKey ? warningText : t("lyrics.ffsubsync_warning_generic"));
+        } else if (payload.karaoke_started && ffsubsyncResyncRequested && !aiChanged && !alignRequested) {
+            showToast(t("media.ffsubsync_started", { title: nextTitle }));
         } else if (payload.karaoke_started) {
             showToast(t("media.karaoke_task_started", { title: nextTitle }));
         } else {
@@ -1849,7 +1920,7 @@ async function saveEditModal(event) {
         closeEditModal();
         window.setTimeout(() => {
             window.location.href = appUrl(redirectTarget);
-        }, payload.karaoke_warning ? 1800 : 450);
+        }, payload.karaoke_warning || payload.ffsubsync_warning ? 1800 : 450);
     } catch (error) {
         const message = error instanceof Error ? error.message : t("media.rename_failed");
         showToast(message);
@@ -2250,6 +2321,17 @@ if (editLyricsToggle) {
             lyricsManager.setEnabled(nextEnabled);
         }
     });
+}
+if (editFfsubsyncToggle) {
+    editFfsubsyncToggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        if (editFfsubsyncToggle.disabled) return;
+        activeEditFfsubsyncResync = !activeEditFfsubsyncResync;
+        updateMediaEditFfsubsyncRow();
+    });
+}
+if (editAiToggle) {
+    editAiToggle.addEventListener("change", () => updateMediaEditFfsubsyncRow());
 }
 if (editLyricsAlignToggle) {
     editLyricsAlignToggle.addEventListener("click", (event) => {

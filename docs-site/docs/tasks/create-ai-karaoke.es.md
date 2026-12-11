@@ -188,3 +188,15 @@ No hay una alternativa sencilla a WhisperX que use solo CPU. Una canción típic
 Los tiempos de TTML son tiempos oficiales de letras musicales y normalmente coinciden con el lanzamiento original de la canción, no con una edición concreta del vídeo. No son adecuados para vídeos musicales con introducciones, finales u otras ediciones porque la letra puede desfasarse respecto al vídeo. Usa TTML para vídeos que no sean musicales y tengan la temporización de la canción original, o para MP3 cargados; usa WhisperX cuando el vídeo incluya secciones adicionales o modificadas.
 
 Usar `Sherpa+Spleeter` con una mejora TTML proporciona la experiencia de karaoke más rápida y de mejor resultado en dispositivos que solo usan CPU.
+
+#### Corregir la sincronización del vídeo con ffsubsync { #ffsubsync }
+
+Cuando se seleccionan letras mejoradas, aparece el interruptor **Sincronizar con ffsubsync** junto a **Restaurar LRC**. Está activado de forma predeterminada. Tras la separación de la voz, [ffsubsync](https://github.com/smacke/ffsubsync) compara las líneas de la letra con la pista de voz separada y desplaza toda la letra para que coincida con el vídeo. Se conservan los tiempos de cada palabra dentro de la línea. Es útil para vídeos musicales oficiales con una introducción o un final que no aparece en el lanzamiento original de la canción.
+
+Para canciones que ya tienen letras sincronizadas palabra por palabra, abre **Editar detalles multimedia**, activa **Resincronizar la letra (ffsubsync)** y guarda. Si la canción aún no se ha separado, la sincronización se ejecuta al terminar el procesamiento de karaoke.
+
+!!! warning "Limitaciones"
+
+    - ffsubsync aplica **un único desplazamiento a toda la canción**. Corrige introducciones y finales, pero no vídeos musicales con pausas, escenas o ediciones **en mitad** de la canción: las secciones posteriores seguirán desfasadas. Usa WhisperX para esos vídeos.
+    - Necesita la pista de voz separada, por lo que siempre se ejecuta después de la separación de la voz (o la reutiliza).
+    - No puede corregir letras de otra versión de la canción, como una versión en directo, un remix o una edición de radio con letra distinta.

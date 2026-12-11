@@ -188,3 +188,15 @@ Il n’existe pas de solution de remplacement simple à WhisperX pour les appare
 Les timings TTML sont des timings officiels de musique-lyriques, correspondant généralement à la sortie de la chanson originale plutôt qu'à une édition vidéo particulière. Ils ne sont pas adaptés pour les vidéos de musique avec des intros, outros, ou d'autres modifications parce que les paroles peuvent devenir offset de la vidéo. Utilisez TTML pour les vidéos non musicales avec le timing de la chanson originale ou pour les fichiers MP3 téléchargés; utilisez WhisperX lorsque la vidéo comprend des sections supplémentaires ou modifiées.
 
 Sur un appareil limité au CPU, `Sherpa+Spleeter` associé à une mise à niveau TTML offre l’expérience de karaoké la plus rapide et la meilleure qualité possible.
+
+#### Corriger la synchronisation vidéo avec ffsubsync { #ffsubsync }
+
+Lorsque des paroles améliorées sont sélectionnées, un interrupteur **Synchroniser avec ffsubsync** apparaît à côté de **Restaurer le LRC**. Il est activé par défaut. Après la séparation de la voix, [ffsubsync](https://github.com/smacke/ffsubsync) compare les lignes des paroles avec la piste vocale séparée et décale l’ensemble des paroles pour correspondre à la vidéo. Le minutage des mots à l’intérieur de chaque ligne est conservé. C’est utile pour les clips officiels qui ont une introduction ou une fin absente de la version originale de la chanson.
+
+Pour les chansons qui ont déjà des paroles synchronisées mot à mot, ouvrez **Modifier les détails du média**, activez **Resynchroniser les paroles (ffsubsync)**, puis enregistrez. Si la chanson n’a pas encore été séparée, la synchronisation s’exécute à la fin du traitement karaoké.
+
+!!! warning "Limites"
+
+    - ffsubsync applique **un seul décalage à toute la chanson**. Il corrige une introduction ou une fin, mais pas un clip avec des pauses, des sketches ou des montages **au milieu** de la chanson : les sections suivantes restent décalées. Utilisez WhisperX pour ces vidéos.
+    - Il nécessite une piste vocale séparée ; il s’exécute donc toujours après la séparation de la voix (ou la réutilise).
+    - Il ne peut pas corriger des paroles provenant d’une autre version de la chanson, comme une version live, un remix ou une version radio aux paroles différentes.

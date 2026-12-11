@@ -15,6 +15,7 @@ from adapters.ffmpeg import FFmpegAdapter
 from config import settings
 from models import MediaItem, ProcessingTask, ProcessingTaskStatus, QueueItem
 from services.demucs_client import DemucsClient
+from services.lyrics_ffsubsync_service import sync_lyrics_json
 from services.media_naming import build_media_stem
 from services.processing_task_service import processing_task_service
 from services.queue_service import QueueService
@@ -77,7 +78,7 @@ class KaraokeService:
                 if queue_item is None:
                     raise RuntimeError(f"Queue item not found for task {task.id}")
                 await self._process_queue_task(db, task, queue_item, cancel_event=cancel_event)
-            elif task.task_type in {"media_karaoke", "media_karaoke_align"}:
+            elif task.task_type in {"media_karaoke", "media_karaoke_align", "media_lyrics_ffsubsync"}:
                 media_item = db.query(MediaItem).filter(MediaItem.id == task.target_media_item_id).first()
                 if media_item is None:
                     raise RuntimeError(f"Media item not found for task {task.id}")
@@ -155,6 +156,9 @@ class KaraokeService:
             item.media.youtube_id,
             item.requested_karaoke,
         )
+
+        if existing_media_path and existing_vocals_path and item.requested_lyrics_ffsubsync:
+            await self._sync_media_lyrics(db, task, item.media, cancel_event=cancel_event)
 
         if item.requested_karaoke:
             await self._raise_if_canceled(cancel_event, task.id)
@@ -283,12 +287,21 @@ class KaraokeService:
         existing_media_path = self._existing_local_file(media_item.media_path)
         existing_vocals_path = self._existing_local_file(media_item.vocals_path)
         align_lyrics = task.task_type == "media_karaoke_align"
+        if task.task_type == "media_lyrics_ffsubsync":
+            await self._sync_media_lyrics(db, task, media_item, cancel_event=cancel_event)
+            await processing_task_service.set_status(
+                db, task.id, status=ProcessingTaskStatus.DONE, stage="ready",
+                progress_label="Ready", progress_label_key="task.ready", progress_percent=100,
+            )
+            return
         if existing_media_path is None:
             raise RuntimeError("Media item file is missing and cannot be processed")
         if existing_vocals_path is not None:
             if align_lyrics:
                 await self._process_media_lyrics_align_task(db, task, media_item, cancel_event=cancel_event)
                 return
+            if task.ffsubsync_lyrics:
+                await self._sync_media_lyrics(db, task, media_item, cancel_event=cancel_event)
             await self._raise_if_canceled(cancel_event, task.id)
             await processing_task_service.set_status(
                 db,
@@ -328,6 +341,45 @@ class KaraokeService:
             max_line_length_cjk=task.max_line_length_cjk,
             cancel_event=cancel_event,
         )
+
+    async def _sync_media_lyrics(
+        self,
+        db: Session,
+        task: ProcessingTask,
+        media_item: MediaItem,
+        *,
+        cancel_event: threading.Event | None,
+    ) -> None:
+        await self._raise_if_canceled(cancel_event, task.id)
+        standalone = task.task_type == "media_lyrics_ffsubsync"
+        lyrics = self._existing_local_file(media_item.lyrics_path)
+        vocals = self._existing_local_file(media_item.vocals_path)
+        if lyrics is None or lyrics.suffix.lower() != ".json" or vocals is None:
+            if standalone:
+                raise ValueError("ffsubsync requires existing vocals and word-synced JSON lyrics")
+            return
+        await processing_task_service.set_stage(
+            db,
+            task.id,
+            status=ProcessingTaskStatus.PROCESSING,
+            stage="ffsubsync",
+            progress_label="Syncing lyrics to vocals",
+            progress_label_key="task.syncing_lyrics_ffsubsync",
+            progress_mode="indeterminate",
+        )
+        try:
+            offset, line_count = await asyncio.to_thread(
+                sync_lyrics_json, lyrics, vocals, cancel_event=cancel_event
+            )
+            logger.info(
+                "Synchronized lyrics task_id=%s media_id=%s offset_seconds=%s line_count=%s",
+                task.id, media_item.id, offset, line_count,
+            )
+        except Exception:
+            if standalone:
+                raise
+            logger.exception("Lyrics sync failed task_id=%s media_id=%s", task.id, media_item.id)
+        await self._raise_if_canceled(cancel_event, task.id)
 
     async def _process_media_lyrics_align_task(
         self,
@@ -792,6 +844,8 @@ class KaraokeService:
                 final_media_path,
             )
             self._remove_path(original_media_path)
+        if task.ffsubsync_lyrics or (queue_item and queue_item.requested_lyrics_ffsubsync):
+            await self._sync_media_lyrics(db, task, media_item, cancel_event=cancel_event)
         await processing_task_service.set_status(
             db,
             task.id,
@@ -1157,7 +1211,7 @@ class KaraokeService:
         )
 
         preserve_durable_media = (
-            task.task_type in {"media_karaoke", "media_karaoke_align", "media_lyrics_align"}
+            task.task_type in {"media_karaoke", "media_karaoke_align", "media_lyrics_align", "media_lyrics_ffsubsync"}
             or task.source_kind == "library_media"
         )
         paths_to_remove = self._cached_task_paths(media_stem)

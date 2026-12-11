@@ -1,0 +1,20 @@
+{#- Shared ffsubsync pill switch shown next to the Upgrade/Restore LRC button.
+    Usage: {% with ffs_id='queue-config-lyrics-ffsubsync-toggle' %}{% include '_ffsubsync_toggle.html' %}{% endwith %}
+    Visibility and state are driven by LyricsUIAdapter (config key `ffsubsyncToggle`). -#}
+{% if ffsubsync_available %}
+<button
+    id="{{ ffs_id }}"
+    type="button"
+    role="switch"
+    aria-checked="true"
+    data-ffsubsync-toggle
+    title="{{ t('lyrics.ffsubsync_toggle_title') }}"
+    aria-label="{{ t('lyrics.ffsubsync_toggle_title') }}"
+    class="group hidden inline-flex items-center gap-1.5 rounded-full bg-surface-container-highest py-1 pl-1 pr-2.5 text-[10px] font-bold text-on-surface-variant ring-1 ring-white/10 transition-all hover:brightness-110 active:scale-95 aria-checked:bg-secondary/15 aria-checked:text-secondary aria-checked:ring-secondary/30 disabled:cursor-not-allowed disabled:opacity-50"
+>
+    <span class="relative inline-flex h-4 w-7 flex-none items-center rounded-full bg-white/15 transition-colors group-aria-checked:bg-secondary/70">
+        <span class="h-3 w-3 translate-x-0.5 rounded-full bg-white shadow transition-transform group-aria-checked:translate-x-3.5"></span>
+    </span>
+    <span class="whitespace-nowrap">{{ t('lyrics.ffsubsync_toggle') }}</span>
+</button>
+{% endif %}

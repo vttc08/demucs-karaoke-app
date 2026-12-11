@@ -138,6 +138,8 @@ class Settings(BaseSettings):
     lyrics_provider_primary: str = "musixmatch"
     # JSON list of {"name", "enabled"} in fallback order; empty = discovery order.
     lyrics_provider_order: str = ""
+    ffsubsync_path: str = "ffsubsync"
+    ffsubsync_timeout_seconds: int = 300
     ffmpeg_path: str = "ffmpeg"
     ffmpeg_audio_codec: str = ""
 

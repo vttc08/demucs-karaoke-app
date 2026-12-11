@@ -26,6 +26,7 @@ dependencies = [
     "yt-dlp-ejs>=0.8.0",
     "ytmusicapi>=1.8",
     "pyyaml>=6.0",
+    "ffsubsync>=0.5.1",
 ]
 
 [tool.setuptools]

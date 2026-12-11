@@ -680,6 +680,7 @@ function initializeLyricsManager() {
         uploadBtn: '#queue-config-lyrics-upload-btn',
         downgradeBtn: '#queue-config-lyrics-downgrade-btn',
         upgradeHint: '#queue-config-lyrics-upgrade-hint',
+        ffsubsyncToggle: '#queue-config-lyrics-ffsubsync-toggle',
         fileInput: '#queue-config-lyrics-file',
         googleLink: '#queue-config-lyrics-google-link',
         panel: '#queue-config-lyrics-panel',
@@ -1071,6 +1072,9 @@ async function openQueueConfigModal(resultElement, triggerButton) {
     modalProcessLyricsLinesAutoEnabled = modalAlignLyricsAutoEnabled;
     modalProcessLyricsLinesEnabled = modalProcessLyricsLinesAutoEnabled;
     modalConfigInitializing = true;
+    if (lyricsUIAdapter) {
+        lyricsUIAdapter.ffsubsyncEnabled = true;
+    }
     lyricsManager.reset();
     lyricsManager.setMetadata(modalSelection.title || '', '', modalSelection.title || '', modalSelection.channel || '', modalSelection.durationSeconds || null);
     lyricsManager.setEnabled(defaults.lyricsEnabled);
@@ -1386,6 +1390,7 @@ async function submitQueueItem(selection, buttonElement, options = {}) {
             payload.lyrics_text = lyricsText;
             payload.lyrics_format = lyricsFormat;
             payload.align_lyrics = alignLyrics;
+            payload.ffsubsync_lyrics = Boolean(lyricsUIAdapter?.isFfsubsyncRequested());
             payload.process_lyrics_lines = processLyricsLines;
             if (processLyricsLines) {
                 payload.max_line_length = maxLineLength;
