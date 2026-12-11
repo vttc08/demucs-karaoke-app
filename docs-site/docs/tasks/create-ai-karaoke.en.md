@@ -191,7 +191,7 @@ Using `Sherpa+Spleeter` with a TTML upgrade provides the fastest and best-case k
 
 #### Fix video timing with ffsubsync { #ffsubsync }
 
-When upgraded lyrics are selected, a **Sync with ffsubsync** switch appears next to **Restore LRC**. It is on by default. After vocal separation, [ffsubsync](https://github.com/smacke/ffsubsync) compares the lyric lines with the separated vocals track and shifts all the lyrics to match the video. The word timing inside each line is kept. This is useful for official music videos with an intro or outro that the original song release does not have.
+When upgraded lyrics are selected, a **Sync Timing** switch appears next to **Restore LRC**. It is on by default. After vocal separation, [ffsubsync](https://github.com/smacke/ffsubsync) compares the lyric lines with the separated vocals track and shifts all the lyrics to match the video. The word timing inside each line is kept. This is useful for official music videos with an intro or outro that the original song release does not have.
 
 For songs that already have word-synchronized lyrics, open **Edit Media Details** and turn on **Re-sync lyrics timing (ffsubsync)**, then save. If the song has not been separated yet, the sync runs after karaoke processing finishes.
 

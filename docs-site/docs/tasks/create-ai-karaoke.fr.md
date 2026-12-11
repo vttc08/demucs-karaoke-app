@@ -191,7 +191,7 @@ Sur un appareil limité au CPU, `Sherpa+Spleeter` associé à une mise à niveau
 
 #### Corriger la synchronisation vidéo avec ffsubsync { #ffsubsync }
 
-Lorsque des paroles améliorées sont sélectionnées, un interrupteur **Synchroniser avec ffsubsync** apparaît à côté de **Restaurer le LRC**. Il est activé par défaut. Après la séparation de la voix, [ffsubsync](https://github.com/smacke/ffsubsync) compare les lignes des paroles avec la piste vocale séparée et décale l’ensemble des paroles pour correspondre à la vidéo. Le minutage des mots à l’intérieur de chaque ligne est conservé. C’est utile pour les clips officiels qui ont une introduction ou une fin absente de la version originale de la chanson.
+Lorsque des paroles améliorées sont sélectionnées, un interrupteur **Synchroniser** apparaît à côté de **Restaurer le LRC**. Il est activé par défaut. Après la séparation de la voix, [ffsubsync](https://github.com/smacke/ffsubsync) compare les lignes des paroles avec la piste vocale séparée et décale l’ensemble des paroles pour correspondre à la vidéo. Le minutage des mots à l’intérieur de chaque ligne est conservé. C’est utile pour les clips officiels qui ont une introduction ou une fin absente de la version originale de la chanson.
 
 Pour les chansons qui ont déjà des paroles synchronisées mot à mot, ouvrez **Modifier les détails du média**, activez **Resynchroniser les paroles (ffsubsync)**, puis enregistrez. Si la chanson n’a pas encore été séparée, la synchronisation s’exécute à la fin du traitement karaoké.
 

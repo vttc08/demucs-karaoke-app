@@ -191,7 +191,7 @@ Usar `Sherpa+Spleeter` con una mejora TTML proporciona la experiencia de karaoke
 
 #### Corregir la sincronización del vídeo con ffsubsync { #ffsubsync }
 
-Cuando se seleccionan letras mejoradas, aparece el interruptor **Sincronizar con ffsubsync** junto a **Restaurar LRC**. Está activado de forma predeterminada. Tras la separación de la voz, [ffsubsync](https://github.com/smacke/ffsubsync) compara las líneas de la letra con la pista de voz separada y desplaza toda la letra para que coincida con el vídeo. Se conservan los tiempos de cada palabra dentro de la línea. Es útil para vídeos musicales oficiales con una introducción o un final que no aparece en el lanzamiento original de la canción.
+Cuando se seleccionan letras mejoradas, aparece el interruptor **Sincronizar** junto a **Restaurar LRC**. Está activado de forma predeterminada. Tras la separación de la voz, [ffsubsync](https://github.com/smacke/ffsubsync) compara las líneas de la letra con la pista de voz separada y desplaza toda la letra para que coincida con el vídeo. Se conservan los tiempos de cada palabra dentro de la línea. Es útil para vídeos musicales oficiales con una introducción o un final que no aparece en el lanzamiento original de la canción.
 
 Para canciones que ya tienen letras sincronizadas palabra por palabra, abre **Editar detalles multimedia**, activa **Resincronizar la letra (ffsubsync)** y guarda. Si la canción aún no se ha separado, la sincronización se ejecuta al terminar el procesamiento de karaoke.
 

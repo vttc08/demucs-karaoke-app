@@ -191,7 +191,7 @@ Combinare `Sherpa+Spleeter` con testi TTML offre la soluzione più rapida sui di
 
 #### Correggere la sincronizzazione del video con ffsubsync {#ffsubsync}
 
-Quando sono selezionati testi aggiornati, accanto a **Ripristina LRC** compare l'interruttore **Sincronizza con ffsubsync**, attivo per impostazione predefinita. Dopo la separazione della voce, [ffsubsync](https://github.com/smacke/ffsubsync) confronta le righe del testo con la traccia vocale separata e sposta l'intero testo per allinearlo al video. I tempi delle parole all'interno di ogni riga vengono mantenuti. È utile per i video musicali ufficiali con un'introduzione o un finale assenti nella versione originale del brano.
+Quando sono selezionati testi aggiornati, accanto a **Ripristina LRC** compare l'interruttore **Sincronizza**, attivo per impostazione predefinita. Dopo la separazione della voce, [ffsubsync](https://github.com/smacke/ffsubsync) confronta le righe del testo con la traccia vocale separata e sposta l'intero testo per allinearlo al video. I tempi delle parole all'interno di ogni riga vengono mantenuti. È utile per i video musicali ufficiali con un'introduzione o un finale assenti nella versione originale del brano.
 
 Per i brani che hanno già testi sincronizzati parola per parola, apri **Modifica dettagli file**, attiva **Risincronizza il testo (ffsubsync)** e salva. Se il brano non è ancora stato separato, la sincronizzazione viene eseguita al termine dell'elaborazione karaoke.
 
