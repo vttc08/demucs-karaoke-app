@@ -1907,9 +1907,12 @@ async function saveEditModal(event) {
                 detail: payload.karaoke_warning_detail || t("queue.demucs_unavailable"),
             }));
         } else if (payload.ffsubsync_warning) {
-            const warningKey = `lyrics.ffsubsync_warning_${payload.ffsubsync_warning}`;
-            const warningText = t(warningKey);
-            showToast(warningText && warningText !== warningKey ? warningText : t("lyrics.ffsubsync_warning_generic"));
+            const ffsubsyncWarningKeys = {
+                ffsubsync_unavailable: "lyrics.ffsubsync_warning_ffsubsync_unavailable",
+                ffsubsync_requires_word_synced_json: "lyrics.ffsubsync_warning_ffsubsync_requires_word_synced_json",
+                ffsubsync_requires_vocals: "lyrics.ffsubsync_warning_ffsubsync_requires_vocals",
+            };
+            showToast(t(ffsubsyncWarningKeys[payload.ffsubsync_warning] || "lyrics.ffsubsync_warning_generic"));
         } else if (payload.karaoke_started && ffsubsyncResyncRequested && !aiChanged && !alignRequested) {
             showToast(t("media.ffsubsync_started", { title: nextTitle }));
         } else if (payload.karaoke_started) {
