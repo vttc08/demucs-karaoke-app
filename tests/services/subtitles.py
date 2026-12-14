@@ -366,6 +366,24 @@ def test_subtitle_editor_service_split_and_merge_segments():
     ]
 
 
+def test_subtitle_editor_service_delete_segment_removes_only_that_line():
+    segments = [
+        {"start": 0.0, "end": 1.0, "text": "作词：someone", "words": [{"word": "作词：someone", "start": 0.0, "end": 1.0}]},
+        {"start": 1.0, "end": 2.0, "text": "First line", "words": [
+            {"word": "First", "start": 1.0, "end": 1.5}, {"word": "line", "start": 1.5, "end": 2.0},
+        ]},
+    ]
+
+    remaining = subtitle_editor_service.delete_segment(segments, 0)
+
+    assert [segment["text"] for segment in remaining] == ["First line"]
+    assert remaining[0]["words"][0] == {"word": "First", "start": 1.0, "end": 1.5}
+    assert subtitle_editor_service.delete_segment(remaining, 0) == []
+    for index in (-1, 1):
+        with pytest.raises(SubtitleWorkflowConflictError):
+            subtitle_editor_service.delete_segment(remaining, index)
+
+
 def test_subtitle_editor_service_process_segments_wraps_english_cjk_and_mixed_lines():
     segments = [
         {

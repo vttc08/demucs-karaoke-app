@@ -102,7 +102,8 @@ Il y a deux façons de fixer les lignes :
 2. Utilisez **Processus automatique** et spécifiez un **Longueur de ligne maximale** pour diviser automatiquement les lignes qui dépassent la limite.
 3. Cliquez sur un mot pour diviser la ligne après ce mot.
 4. Cliquez sur **Merge ci-dessous** pour combiner la ligne actuelle avec la ligne suivante.
-5. Annule tout changement si nécessaire.
+5. Cliquez sur **Supprimer** pour retirer une ligne qui n'est pas chantée, comme un crédit d'auteur.
+6. Annule tout changement si nécessaire.
 
 ## Ajuster la durée et les métadonnées de la vidéo { #adjust-video-duration-and-metadata }
 

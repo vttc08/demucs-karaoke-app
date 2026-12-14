@@ -102,7 +102,8 @@ Hay dos formas de corregir las líneas:
 2. Usa **Procesamiento automático** y especifica una **Longitud máxima de línea** para dividir automáticamente las líneas que superen el límite.
 3. Haz clic en una palabra para dividir la línea después de esa palabra.
 4. Haz clic en **Merge Below** para combinar la línea actual con la siguiente.
-5. Deshaz cualquier cambio si es necesario.
+5. Haz clic en **Eliminar** para quitar una línea que no se canta, como un crédito de autoría.
+6. Deshaz cualquier cambio si es necesario.
 
 ## Ajustar la duración y los metadatos de un vídeo { #adjust-video-duration-and-metadata }
 
