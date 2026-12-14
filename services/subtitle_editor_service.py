@@ -117,6 +117,13 @@ class SubtitleEditorService:
             raise SubtitleWorkflowConflictError("Cannot merge empty segments")
         return normalized[:index] + [self._make_segment_from_words(merged_words)] + normalized[index + 2 :]
 
+    def delete_segment(self, segments: list[dict[str, Any]], index: int) -> list[dict[str, Any]]:
+        """Remove one line, e.g. a credit or heading that is not sung."""
+        normalized = self._normalize_segments(segments)
+        if index < 0 or index >= len(normalized):
+            raise SubtitleWorkflowConflictError("Delete index out of range")
+        return normalized[:index] + normalized[index + 1 :]
+
     def process_segments(
         self,
         segments: list[dict[str, Any]],

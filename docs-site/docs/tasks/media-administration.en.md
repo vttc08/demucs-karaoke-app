@@ -102,7 +102,8 @@ There are two ways to fix the lines:
 2. Use **Auto Process** and specify a **Max Line Length** to automatically split lines that exceed the limit.
 3. Click a word to split the line after that word.
 4. Click **Merge Below** to combine the current line with the next line.
-5. Undo any change if needed.
+5. Click **Delete** to remove a line that is not sung, such as a songwriter credit.
+6. Undo any change if needed.
 
 ## Adjust Video Duration and Metadata
 

@@ -241,6 +241,14 @@
         commitSegments(before, nextSegments, t("subtitle.merge_applied"), "success");
     }
 
+    function deleteSegmentAt(segmentIndex) {
+        if (segmentIndex < 0 || segmentIndex >= state.segments.length) return;
+        const before = clone(state.segments);
+        const nextSegments = clone(state.segments);
+        nextSegments.splice(segmentIndex, 1);
+        commitSegments(before, nextSegments, t("subtitle.delete_applied"), "success");
+    }
+
     async function loadJsonPatchModule() {
         return getJsonPatch();
     }
@@ -353,8 +361,20 @@
         mergeButton.innerHTML = `<span class="material-symbols-outlined text-[16px]">merge</span><span>${t("subtitle.merge_with_next")}</span>`;
         mergeButton.addEventListener("click", () => mergeSegmentAt(index));
 
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "inline-flex shrink-0 items-center gap-2 rounded-full border border-error/30 bg-error/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-error hover:brightness-110";
+        deleteButton.innerHTML = `<span class="material-symbols-outlined text-[16px]">delete</span><span>${t("subtitle.delete_line")}</span>`;
+        deleteButton.title = t("subtitle.delete_line_hint");
+        deleteButton.addEventListener("click", () => deleteSegmentAt(index));
+
+        const actions = document.createElement("div");
+        actions.className = "flex shrink-0 flex-wrap justify-end gap-2";
+        actions.appendChild(mergeButton);
+        actions.appendChild(deleteButton);
+
         header.appendChild(meta);
-        header.appendChild(mergeButton);
+        header.appendChild(actions);
 
         card.appendChild(header);
         card.appendChild(renderSegmentTextRow(segment));

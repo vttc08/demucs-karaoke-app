@@ -93,6 +93,8 @@ A second review exercised every built-in provider against 18 recordings from the
 
 All four share `services/lyricsfile_builder.py`. Word text keeps its source spacing, so Chinese stays unspaced and Latin words keep their separators. Every alternative is checked with `lyricsfile_parser.has_word_level_timing` before it is offered. KuGou and LyricsPlus start disabled like the other recent providers. KuGou requires an exact or near-exact title match, an artist found in the singer field, and a recording no longer than the media.
 
+KRC files open with timed lines that are not sung. These are a `Title - Artist` heading, credits (`词：`, `作曲：`, `编曲：`, `制作人：`, `OP：`/`SP：`, `Lyrics by：`, `Produced by：`) and sometimes a `【未经许可…】` notice. Because they carry word timing, they showed up as sung lines in both the LRC and the Lyricsfile layer. `strip_leading_credits` drops only that opening run. A heading counts only as the first line, either side of ` - ` may name the song or the singer, and brackets are ignored. So the title sung later in the song, or a credit-shaped line after the lyrics start, is kept. On the 14 sample songs KuGou matched, every result now starts on the first sung line.
+
 **Word-timed coverage on the 18-song sample** (any alternative that passes validation)
 
 | | Before | After |
@@ -105,4 +107,4 @@ All four share `services/lyricsfile_builder.py`. Word text keeps its source spac
 - AMLL: the documented host served an HTML app at `/v1/lyrics/search`; the API origin needs confirming.
 - Portato/QQ: requires an API key for uncached queries.
 - LiriQo and Paxsenix: live payloads remained unconfirmed, as noted in the first pass.
-- KuGou and NetEase include credit lines (作词/作曲) in the base and the word layer, as their apps do.
+- NetEase still includes credit lines (作词/作曲) in the line LRC, as its app does. KuGou now removes them (see below).

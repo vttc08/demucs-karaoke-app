@@ -102,7 +102,8 @@ Ci sono due modi per risolvere le linee:
 2. Usa **Elaborazione automatica** e imposta **Lunghezza massima riga** per dividere automaticamente le righe che superano il limite.
 3. Fai clic su una parola per dividere la riga dopo quella parola.
 4. Fai clic su **Unisci con la riga sotto** per unire la riga corrente con quella successiva.
-5. Se necessario, annulla le modifiche.
+5. Fai clic su **Elimina** per rimuovere una riga che non viene cantata, ad esempio i crediti degli autori.
+6. Se necessario, annulla le modifiche.
 
 ## Modificare la durata del video e i metadati {#adjust-video-duration-and-metadata}
 
