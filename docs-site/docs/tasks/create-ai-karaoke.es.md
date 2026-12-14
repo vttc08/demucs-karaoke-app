@@ -191,12 +191,18 @@ Usar `Sherpa+Spleeter` con una mejora TTML proporciona la experiencia de karaoke
 
 #### Corregir la sincronización del vídeo con ffsubsync { #ffsubsync }
 
-Cuando se seleccionan letras mejoradas, aparece el interruptor **Sincronizar** junto a **Restaurar LRC**. Está activado de forma predeterminada. Tras la separación de la voz, [ffsubsync](https://github.com/smacke/ffsubsync) compara las líneas de la letra con la pista de voz separada y desplaza toda la letra para que coincida con el vídeo. Se conservan los tiempos de cada palabra dentro de la línea. Es útil para vídeos musicales oficiales con una introducción o un final que no aparece en el lanzamiento original de la canción.
+![ffsubsync desplaza toda la letra para que coincida con la voz tras la introducción del vídeo.](../assets/images/tasks/ffsubsync-intro-es.svg)
+
+Al mejorar la letra, **Sincronizar** está activado de forma predeterminada. [ffsubsync](https://github.com/smacke/ffsubsync) desplaza toda la letra para que coincida con la voz del vídeo. Es útil en videoclips con una introducción o un final que no aparecen en la grabación original.
 
 Para canciones que ya tienen letras sincronizadas palabra por palabra, abre **Editar detalles multimedia**, activa **Resincronizar la letra (ffsubsync)** y guarda. Si la canción aún no se ha separado, la sincronización se ejecuta al terminar el procesamiento de karaoke.
 
+ffsubsync funciona bien con la mayoría de los videoclips, aunque una pausa a mitad de la canción puede desajustar la sincronización.
+
+![Después de una escena a mitad de la canción, el resto de la letra aparece antes de tiempo.](../assets/images/tasks/ffsubsync-gap-es.svg)
+
 !!! warning "Limitaciones"
 
-    - ffsubsync aplica **un único desplazamiento a toda la canción**. Corrige introducciones y finales, pero no vídeos musicales con pausas, escenas o ediciones **en mitad** de la canción: las secciones posteriores seguirán desfasadas. Usa WhisperX para esos vídeos.
-    - Necesita la pista de voz separada, por lo que siempre se ejecuta después de la separación de la voz (o la reutiliza).
+    - ffsubsync aplica **un único desplazamiento a toda la canción**. Puede corregir un desfase constante, pero si hay una escena o un corte a mitad de la canción, la letra posterior puede quedar desfasada. Usa la letra normal con WhisperX o elige una grabación sin los cortes del videoclip.
+    - Necesita una pista de voz separada. Reutiliza la pista existente o se ejecuta después de separar la voz.
     - No puede corregir letras de otra versión de la canción, como una versión en directo, un remix o una edición de radio con letra distinta.

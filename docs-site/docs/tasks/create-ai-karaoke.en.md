@@ -191,12 +191,18 @@ Using `Sherpa+Spleeter` with a TTML upgrade provides the fastest and best-case k
 
 #### Fix video timing with ffsubsync { #ffsubsync }
 
-When upgraded lyrics are selected, a **Sync Timing** switch appears next to **Restore LRC**. It is on by default. After vocal separation, [ffsubsync](https://github.com/smacke/ffsubsync) compares the lyric lines with the separated vocals track and shifts all the lyrics to match the video. The word timing inside each line is kept. This is useful for official music videos with an intro or outro that the original song release does not have.
+![ffsubsync shifts every lyric line to match the vocals after a video intro.](../assets/images/tasks/ffsubsync-intro.svg)
+
+When you upgrade lyrics, **Sync Timing** is on by default. [ffsubsync](https://github.com/smacke/ffsubsync) shifts all the lyrics to match the vocals in the video. This is useful for official music videos with an intro or outro missing from the original recording.
 
 For songs that already have word-synchronized lyrics, open **Edit Media Details** and turn on **Re-sync lyrics timing (ffsubsync)**, then save. If the song has not been separated yet, the sync runs after karaoke processing finishes.
 
+ffsubsync works well for most music videos. A gap in the middle of the song can still throw off the timing.
+
+![After a mid-song skit, the remaining lyrics appear too early.](../assets/images/tasks/ffsubsync-gap.svg)
+
 !!! warning "Limitations"
 
-    - ffsubsync applies **one timing shift to the whole song**. It fixes a lead-in or trailing intro and outro, but not a music video with gaps, skits, or edits **in the middle** of the song. Each section after such a gap stays out of sync. Use WhisperX for those videos.
-    - It needs a separated vocals track, so it always runs after (or reuses) vocal separation.
+    - ffsubsync applies **one timing shift to the whole song**. It can correct a fixed offset, but a skit or edit in the middle can leave the lyrics after the gap out of sync. Use regular lyrics with WhisperX or choose a recording without the video edits.
+    - It needs a separated vocals track. It reuses the existing track or runs after vocal separation.
     - It cannot fix lyrics from a different version of the song, such as a live, remixed, or radio edit with different lyrics.

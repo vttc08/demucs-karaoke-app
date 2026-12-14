@@ -191,12 +191,18 @@ Sur un appareil limité au CPU, `Sherpa+Spleeter` associé à une mise à niveau
 
 #### Corriger la synchronisation vidéo avec ffsubsync { #ffsubsync }
 
-Lorsque des paroles améliorées sont sélectionnées, un interrupteur **Synchroniser** apparaît à côté de **Restaurer le LRC**. Il est activé par défaut. Après la séparation de la voix, [ffsubsync](https://github.com/smacke/ffsubsync) compare les lignes des paroles avec la piste vocale séparée et décale l’ensemble des paroles pour correspondre à la vidéo. Le minutage des mots à l’intérieur de chaque ligne est conservé. C’est utile pour les clips officiels qui ont une introduction ou une fin absente de la version originale de la chanson.
+![ffsubsync décale toutes les paroles pour les aligner sur la voix après l’introduction du clip.](../assets/images/tasks/ffsubsync-intro-fr.svg)
+
+Quand vous améliorez les paroles, **Synchroniser** est activé par défaut. [ffsubsync](https://github.com/smacke/ffsubsync) décale toutes les paroles pour les aligner sur la voix dans la vidéo. Cette option est utile lorsque le clip comporte une introduction ou une fin absente de l’enregistrement original.
 
 Pour les chansons qui ont déjà des paroles synchronisées mot à mot, ouvrez **Modifier les détails du média**, activez **Resynchroniser les paroles (ffsubsync)**, puis enregistrez. Si la chanson n’a pas encore été séparée, la synchronisation s’exécute à la fin du traitement karaoké.
 
+ffsubsync fonctionne bien avec la plupart des clips. Une pause au milieu du morceau peut toutefois décaler les paroles.
+
+![Après une scène au milieu du morceau, les paroles suivantes apparaissent trop tôt.](../assets/images/tasks/ffsubsync-gap-fr.svg)
+
 !!! warning "Limites"
 
-    - ffsubsync applique **un seul décalage à toute la chanson**. Il corrige une introduction ou une fin, mais pas un clip avec des pauses, des sketches ou des montages **au milieu** de la chanson : les sections suivantes restent décalées. Utilisez WhisperX pour ces vidéos.
-    - Il nécessite une piste vocale séparée ; il s’exécute donc toujours après la séparation de la voix (ou la réutilise).
+    - ffsubsync applique **un seul décalage à tout le morceau**. Il peut corriger un décalage constant, mais une scène ou une coupure en cours de morceau peut désynchroniser la suite des paroles. Utilisez les paroles ordinaires avec WhisperX ou choisissez un enregistrement sans les coupures du clip.
+    - Une piste vocale séparée est nécessaire. ffsubsync réutilise la piste existante ou intervient après la séparation de la voix.
     - Il ne peut pas corriger des paroles provenant d’une autre version de la chanson, comme une version live, un remix ou une version radio aux paroles différentes.
