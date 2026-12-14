@@ -18,7 +18,7 @@ from services.lyrics_providers import (
     NeteaseLyricsProvider,
     builtin_lyrics_providers,
 )
-from services.lyrics_providers.kugou import _KRC_KEY, decode_krc, parse_krc
+from services.lyrics_providers.kugou import _KRC_KEY, decode_krc, parse_krc, strip_leading_credits
 from services.lyrics_types import InferredSong
 from services.lyricsfile_builder import TimedLine, TimedWord, clean_lines, lines_to_lrc, word_alternative
 from services.timed_lyrics_formats import to_canonical_json
@@ -141,6 +141,10 @@ def test_musixmatch_matches_traditional_and_simplified_chinese():
 
 # --- KuGou KRC ---------------------------------------------------------------
 
+KRC_CREDITS = (
+    "[21,1060]<0,150,0>忘<150,140,0>情<290,140,0>水 <430,120,0>- <550,180,0>刘<730,160,0>德<890,170,0>华\n"
+    "[1291,950]<0,180,0>词<180,180,0>：<360,180,0>李<540,200,0>安<740,210,0>修\n"
+)
 KRC_TEXT = "[ti:忘情水]\n[ar:刘德华]\n[26180,2500]<0,160,0>曾<160,320,0>经<480,2020,0>梦\n[30000,1000]<0,400,0>Hello <400,600,0>world"
 
 
@@ -174,13 +178,45 @@ async def test_kugou_picks_matching_candidate_and_returns_word_alternative(monke
                 good,
             ]})
         assert request.url.path == "/download" and request.url.params["id"] == "3"
-        return httpx.Response(200, json={"status": 200, "content": encode_krc(KRC_TEXT)})
+        krc = KRC_TEXT.replace("[26180", KRC_CREDITS + "[26180")
+        return httpx.Response(200, json={"status": 200, "content": encode_krc(krc)})
 
     mock_http(monkeypatch, respond)
     result = await KugouLyricsProvider().fetch(InferredSong("忘情水", "刘德华", "input", 298))
     assert result.lyrics == "[00:26.18]曾经梦\n[00:30.00]Hello world"
     assert result.provider_details["kugou_id"] == "3"
     assert canonical_words(result.alternatives[0]) == [["曾", "经", "梦"], ["Hello", "world"]]
+
+
+def _krc_line(start, text):
+    return f"[{start},500]<0,500,0>{text}"
+
+
+def test_kugou_strips_only_leading_heading_credits_and_notice():
+    krc = "\n".join([
+        _krc_line(0, "陈慧娴 - 千千阕歌"),  # variant character; the singer side still matches
+        _krc_line(1000, "作词：林振强"),
+        _krc_line(2000, "Lyrics by：Someone"),
+        _krc_line(3000, "OP：飒娱"),
+        _krc_line(4000, "【未经许可，不得翻唱或使用】"),
+        _krc_line(5000, "千千阙歌"),  # the title sung later is a lyric
+        _krc_line(6000, "Composed by：kept"),  # credits after the lyrics start are kept
+    ])
+    lines = strip_leading_credits(parse_krc(krc), titles=("千千阙歌",), artists=("陈慧娴",))
+    assert [line.text for line in lines] == ["千千阙歌", "Composed by：kept"]
+
+
+def test_kugou_heading_must_open_the_file_and_keeps_title_lyrics():
+    beat_it = "\n".join([_krc_line(0, "Beat It (Single Version)"), _krc_line(38840, "They told him")])
+    assert [line.text for line in strip_leading_credits(
+        parse_krc(beat_it), titles=("Beat It",), artists=("Michael Jackson",)
+    )] == ["They told him"]
+    wide_awake = "\n".join([_krc_line(680, "I'm wide awake"), _krc_line(6520, "Wide Awake")])
+    assert [line.text for line in strip_leading_credits(
+        parse_krc(wide_awake), titles=("Wide Awake",), artists=("Katy Perry",)
+    )] == ["I'm wide awake", "Wide Awake"]
+    only_credits = parse_krc(_krc_line(0, "作曲：someone"))
+    assert strip_leading_credits(only_credits, titles=("x",), artists=()) == only_credits
 
 
 @pytest.mark.asyncio

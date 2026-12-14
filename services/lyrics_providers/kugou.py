@@ -9,6 +9,11 @@ Wire shape (public ``lyrics.kugou.com`` API, no account needed):
    returns ``content``: base64 of ``b"krc1"`` + XOR-obfuscated zlib data.
 3. KRC lines are ``[line_start,line_dur]<offset,dur,0>text...`` where word
    offsets are relative to the line start.
+
+KRC files open with timed, non-sung lines: a ``Title - Artist`` heading, credits
+(``作词：``, ``Lyrics by：``) and sometimes a copyright notice (``【...】``).
+``strip_leading_credits`` drops that leading run so neither the LRC base nor the
+word layer carries it.
 """
 from __future__ import annotations
 
@@ -39,6 +44,14 @@ _KRC_LINE_RE = re.compile(r"^\[(\d+),(\d+)\](.*)$")
 _KRC_WORD_RE = re.compile(r"<(\d+),(\d+),\d+>([^<]*)")
 _ARTIST_SPLIT_RE = re.compile(r"\s*(?:,|&|/|、|;|\bfeat\.?|\bft\.?|\bx\b|和)\s*", re.IGNORECASE)
 _MAX_CANDIDATES = 5
+# "<role>：names" credit rows. Matched only in the leading run before the lyrics.
+_CREDIT_RE = re.compile(
+    r"^(?:作?词|作?曲|填词|谱曲|编曲|作编曲|制作人?|监制|出品人?|发行|企划|统筹|混音|录音|母带|和声|演唱|原唱|OP|SP"
+    r"|[a-z ]{0,20}\bby|lyricists?|composers?|producers?|arrangers?|writers?|vocals?)\s*[:：]",
+    re.IGNORECASE,
+)
+_NOTICE_RE = re.compile(r"^【.*】$")
+_BRACKETED_RE = re.compile(r"\([^)]*\)|（[^）]*）|\[[^\]]*\]|【[^】]*】")
 _chinese = ChineseLyricsService()
 
 
@@ -77,7 +90,11 @@ class KugouLyricsProvider:
         krc = decode_krc(content) if isinstance(content, str) else None
         if krc is None:
             return None
-        lines = parse_krc(krc)
+        lines = strip_leading_credits(
+            parse_krc(krc),
+            titles=(inferred_song.title, str(candidate.get("song") or "")),
+            artists=(inferred_song.artist or "", str(candidate.get("singer") or "")),
+        )
         lrc = lines_to_lrc(lines)
         if not lrc:
             return None
@@ -127,6 +144,39 @@ def parse_krc(text: str) -> list[TimedLine]:
         )
         lines.append(TimedLine(start, words, start + duration))
     return clean_lines(lines)
+
+
+def strip_leading_credits(
+    lines: list[TimedLine], *, titles: tuple[str, ...], artists: tuple[str, ...]
+) -> list[TimedLine]:
+    """Drop the heading, credit and notice lines that open a KRC file.
+
+    Only the leading run is removed, so a lyric that happens to contain a colon
+    or the song title later in the song is kept. If every line looks like a
+    credit the input is returned unchanged rather than emptied.
+    """
+    names = _heading_names(titles) | _heading_names(artists)
+    for index, line in enumerate(lines):
+        # A heading must open the file; later the title may be a sung line.
+        if not _is_credit_line(line.text, names if index == 0 else set()):
+            return lines[index:] if index else lines
+    return lines
+
+
+def _heading_names(values: tuple[str, ...]) -> set[str]:
+    return {_normalize(_BRACKETED_RE.sub("", value)) for value in values} - {""}
+
+
+def _is_credit_line(text: str, heading_names: set[str]) -> bool:
+    text = text.strip()
+    if _CREDIT_RE.match(text) or _NOTICE_RE.match(text):
+        return True
+    if not heading_names:
+        return False
+    # "忘情水 - 刘德华", "陈慧娴 - 千千阕歌", "Beat It (Single Version)": the whole
+    # line, or either side of " - ", names the song or the singer.
+    parts = [text, *text.split(" - ")] if " - " in text else [text]
+    return any(_normalize(_BRACKETED_RE.sub("", part)) in heading_names for part in parts)
 
 
 def _normalize(value: str) -> str:
