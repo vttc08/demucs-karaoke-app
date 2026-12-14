@@ -81,6 +81,7 @@ class QueueItem(Base):
     )
     position = Column(Integer, nullable=False, index=True)
     requested_karaoke = Column(Boolean, default=False, nullable=False)
+    requested_lyrics_ffsubsync = Column(Boolean, default=False, server_default="0", nullable=False)
     requested_lyrics_alignment = Column(Boolean, default=False, nullable=False)
     user_id = Column(String, nullable=True)
     session_id = Column(String, nullable=True)
@@ -171,6 +172,7 @@ class ProcessingTask(Base):
     last_error_summary = Column(String, nullable=True)
     last_error_detail = Column(String, nullable=True)
     whisperx_align_language_override = Column(String, nullable=True)
+    ffsubsync_lyrics = Column(Boolean, default=False, server_default="0", nullable=False)
     process_lyrics_lines = Column(Boolean, default=False, nullable=False)
     max_line_length = Column(Integer, nullable=True)
     max_line_length_cjk = Column(Integer, nullable=True)
@@ -248,6 +250,7 @@ class QueueItemCreate(BaseModel):
         default=None, max_length=MAX_INLINE_LYRICS_CHARS
     )
     lyrics_format: Optional[Literal["lrc", "txt", "json", "ttml", "lyricsfile"]] = None
+    ffsubsync_lyrics: bool = False
     align_lyrics: bool = False
     whisperx_align_language_override: Optional[str] = None
     process_lyrics_lines: bool = False
@@ -365,6 +368,8 @@ class QueueItemResponse(BaseModel):
     can_control_stage: bool = False
     can_cancel_task: bool = False
     can_retry_task: bool = False
+    ffsubsync_lyrics: bool = False
+    ffsubsync_warning: Optional[str] = None
     is_karaoke: bool
     status: QueueStatus
     thumbnail: Optional[str] = None
@@ -426,6 +431,7 @@ class ProcessingTaskResponse(BaseModel):
 
     id: int
     task_type: str
+    ffsubsync_lyrics: bool = False
     source_kind: str
     target_queue_item_id: Optional[int] = None
     target_media_item_id: Optional[int] = None

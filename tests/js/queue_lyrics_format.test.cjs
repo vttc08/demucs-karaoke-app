@@ -13,6 +13,7 @@ test('queue submission keeps the format selected by the provider', async () => {
     const context = vm.createContext({
         API_BASE: '', demucsHealth: {healthy: true}, modalAlignLyricsEnabled: true,
         sanitizeQueueAsName: () => '', sanitizePresenceValue: () => '', setTimeout() {},
+        lyricsUIAdapter: {isFfsubsyncRequested: () => true},
         button: {classList: {add() {}, remove() {}}},
         fetch: async (url, options) => {
             if (url === '/api/queue/') payload = JSON.parse(options.body);
@@ -32,4 +33,5 @@ test('queue submission keeps the format selected by the provider', async () => {
     assert.equal(payload.lyrics_text, context.text);
     assert.equal(payload.lyrics_format, 'lyricsfile');
     assert.equal(payload.align_lyrics, false);
+    assert.equal(payload.ffsubsync_lyrics, true);
 });

@@ -188,3 +188,21 @@ No hay una alternativa sencilla a WhisperX que use solo CPU. Una canción típic
 Los tiempos de TTML son tiempos oficiales de letras musicales y normalmente coinciden con el lanzamiento original de la canción, no con una edición concreta del vídeo. No son adecuados para vídeos musicales con introducciones, finales u otras ediciones porque la letra puede desfasarse respecto al vídeo. Usa TTML para vídeos que no sean musicales y tengan la temporización de la canción original, o para MP3 cargados; usa WhisperX cuando el vídeo incluya secciones adicionales o modificadas.
 
 Usar `Sherpa+Spleeter` con una mejora TTML proporciona la experiencia de karaoke más rápida y de mejor resultado en dispositivos que solo usan CPU.
+
+#### Corregir la sincronización del vídeo con ffsubsync { #ffsubsync }
+
+![ffsubsync desplaza toda la letra para que coincida con la voz tras la introducción del vídeo.](../assets/images/tasks/ffsubsync-intro-es.svg)
+
+Al mejorar la letra, **Sincronizar** está activado de forma predeterminada. [ffsubsync](https://github.com/smacke/ffsubsync) desplaza toda la letra para que coincida con la voz del vídeo. Es útil en videoclips con una introducción o un final que no aparecen en la grabación original.
+
+Para canciones que ya tienen letras sincronizadas palabra por palabra, abre **Editar detalles multimedia**, activa **Resincronizar la letra (ffsubsync)** y guarda. Si la canción aún no se ha separado, la sincronización se ejecuta al terminar el procesamiento de karaoke.
+
+ffsubsync funciona bien con la mayoría de los videoclips, aunque una pausa a mitad de la canción puede desajustar la sincronización.
+
+![Después de una escena a mitad de la canción, el resto de la letra aparece antes de tiempo.](../assets/images/tasks/ffsubsync-gap-es.svg)
+
+!!! warning "Limitaciones"
+
+    - ffsubsync aplica **un único desplazamiento a toda la canción**. Puede corregir un desfase constante, pero si hay una escena o un corte a mitad de la canción, la letra posterior puede quedar desfasada. Usa la letra normal con WhisperX o elige una grabación sin los cortes del videoclip.
+    - Necesita una pista de voz separada. Reutiliza la pista existente o se ejecuta después de separar la voz.
+    - No puede corregir letras de otra versión de la canción, como una versión en directo, un remix o una edición de radio con letra distinta.

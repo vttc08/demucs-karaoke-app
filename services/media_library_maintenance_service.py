@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from config import settings
 from models import MediaItem, QueueItem, QueueStatus
 from services.known_artists import known_artists
+from services.lyrics_ffsubsync_service import is_json_lyrics_path
 from services.media_naming import build_media_stem
 from services.media_thumbnail_service import MediaThumbnailService
 from services.queue_service import QueueService
@@ -208,10 +209,7 @@ class MediaLibraryMaintenanceService:
         entries = self._collect_media_file_entries(media_item)
         has_multi_track = any(entry["kind"] == "vocals" and entry["exists"] for entry in entries)
         has_lyrics = any(entry["kind"] == "lyrics" and entry["exists"] for entry in entries)
-        lyrics_kind = next(
-            (entry["extension"] for entry in entries if entry["kind"] == "lyrics" and entry["exists"]),
-            None,
-        )
+        lyrics_entry = next((entry for entry in entries if entry["kind"] == "lyrics"), None)
 
         return {
             "media_id": media_item.id,
@@ -219,8 +217,12 @@ class MediaLibraryMaintenanceService:
             "artist": media_item.artist,
             "download_name": f"{self._media_package_stem(media_item)}.zip",
             "has_multi_track": has_multi_track,
+            "has_vocals": has_multi_track,
+            "lyrics_is_word_synced_json": is_json_lyrics_path(
+                lyrics_entry["file_path"] if lyrics_entry else None
+            ),
             "has_lyrics": has_lyrics,
-            "lyrics_kind": lyrics_kind,
+            "lyrics_kind": lyrics_entry["extension"] if lyrics_entry else None,
             "files": [
                 {key: value for key, value in entry.items() if key != "file_path"}
                 for entry in entries

@@ -188,3 +188,21 @@ Il n’existe pas de solution de remplacement simple à WhisperX pour les appare
 Les timings TTML sont des timings officiels de musique-lyriques, correspondant généralement à la sortie de la chanson originale plutôt qu'à une édition vidéo particulière. Ils ne sont pas adaptés pour les vidéos de musique avec des intros, outros, ou d'autres modifications parce que les paroles peuvent devenir offset de la vidéo. Utilisez TTML pour les vidéos non musicales avec le timing de la chanson originale ou pour les fichiers MP3 téléchargés; utilisez WhisperX lorsque la vidéo comprend des sections supplémentaires ou modifiées.
 
 Sur un appareil limité au CPU, `Sherpa+Spleeter` associé à une mise à niveau TTML offre l’expérience de karaoké la plus rapide et la meilleure qualité possible.
+
+#### Corriger la synchronisation vidéo avec ffsubsync { #ffsubsync }
+
+![ffsubsync décale toutes les paroles pour les aligner sur la voix après l’introduction du clip.](../assets/images/tasks/ffsubsync-intro-fr.svg)
+
+Quand vous améliorez les paroles, **Synchroniser** est activé par défaut. [ffsubsync](https://github.com/smacke/ffsubsync) décale toutes les paroles pour les aligner sur la voix dans la vidéo. Cette option est utile lorsque le clip comporte une introduction ou une fin absente de l’enregistrement original.
+
+Pour les chansons qui ont déjà des paroles synchronisées mot à mot, ouvrez **Modifier les détails du média**, activez **Resynchroniser les paroles (ffsubsync)**, puis enregistrez. Si la chanson n’a pas encore été séparée, la synchronisation s’exécute à la fin du traitement karaoké.
+
+ffsubsync fonctionne bien avec la plupart des clips. Une pause au milieu du morceau peut toutefois décaler les paroles.
+
+![Après une scène au milieu du morceau, les paroles suivantes apparaissent trop tôt.](../assets/images/tasks/ffsubsync-gap-fr.svg)
+
+!!! warning "Limites"
+
+    - ffsubsync applique **un seul décalage à tout le morceau**. Il peut corriger un décalage constant, mais une scène ou une coupure en cours de morceau peut désynchroniser la suite des paroles. Utilisez les paroles ordinaires avec WhisperX ou choisissez un enregistrement sans les coupures du clip.
+    - Une piste vocale séparée est nécessaire. ffsubsync réutilise la piste existante ou intervient après la séparation de la voix.
+    - Il ne peut pas corriger des paroles provenant d’une autre version de la chanson, comme une version live, un remix ou une version radio aux paroles différentes.

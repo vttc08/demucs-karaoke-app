@@ -75,6 +75,7 @@ class ProcessingTaskService:
             task_type="queue_prepare",
             source_kind=source_kind,
             target_queue_item_id=queue_item_id,
+            ffsubsync_lyrics=queue_item.requested_lyrics_ffsubsync,
             target_media_item_id=queue_item.media_id,
             status=ProcessingTaskStatus.PENDING.value,
             stage="queued",
@@ -89,6 +90,7 @@ class ProcessingTaskService:
         db: Session,
         media_item_id: int,
         *,
+        ffsubsync_lyrics: bool = False,
         whisperx_align_language_override: str | None = None,
         process_lyrics_lines: bool = False,
         max_line_length: int | None = None,
@@ -99,6 +101,7 @@ class ProcessingTaskService:
             db,
             media_item_id,
             task_type="media_karaoke",
+            ffsubsync_lyrics=ffsubsync_lyrics,
             whisperx_align_language_override=whisperx_align_language_override,
             process_lyrics_lines=process_lyrics_lines,
             max_line_length=max_line_length,
@@ -110,6 +113,7 @@ class ProcessingTaskService:
         db: Session,
         media_item_id: int,
         *,
+        ffsubsync_lyrics: bool = False,
         whisperx_align_language_override: str | None = None,
         process_lyrics_lines: bool = False,
         max_line_length: int | None = None,
@@ -120,6 +124,7 @@ class ProcessingTaskService:
             db,
             media_item_id,
             task_type="media_karaoke_align",
+            ffsubsync_lyrics=ffsubsync_lyrics,
             whisperx_align_language_override=whisperx_align_language_override,
             process_lyrics_lines=process_lyrics_lines,
             max_line_length=max_line_length,
@@ -145,6 +150,13 @@ class ProcessingTaskService:
             process_lyrics_lines=process_lyrics_lines,
             max_line_length=max_line_length,
             max_line_length_cjk=max_line_length_cjk,
+        )
+
+    def get_or_create_media_lyrics_ffsubsync_task(
+        self, db: Session, media_item_id: int
+    ) -> ProcessingTask:
+        return self._get_or_create_media_task(
+            db, media_item_id, task_type="media_lyrics_ffsubsync", ffsubsync_lyrics=True
         )
 
     def create_media_vocal_sync_prepare_task(
@@ -242,6 +254,7 @@ class ProcessingTaskService:
         media_item_id: int,
         *,
         task_type: str,
+        ffsubsync_lyrics: bool = False,
         whisperx_align_language_override: str | None = None,
         process_lyrics_lines: bool = False,
         max_line_length: int | None = None,
@@ -271,6 +284,8 @@ class ProcessingTaskService:
             .first()
         )
         if active is not None:
+            if ffsubsync_lyrics:
+                active.ffsubsync_lyrics = True
             if active.whisperx_align_language_override != normalized_override:
                 active.whisperx_align_language_override = normalized_override
             if active.process_lyrics_lines != normalized_process_lyrics_lines:
@@ -288,6 +303,7 @@ class ProcessingTaskService:
             raise ValueError(f"Media item not found: {media_item_id}")
         task = ProcessingTask(
             task_type=task_type,
+            ffsubsync_lyrics=ffsubsync_lyrics,
             source_kind="library_media" if not media_item.youtube_id else "uploaded_media",
             target_media_item_id=media_item_id,
             whisperx_align_language_override=normalized_override,
@@ -409,6 +425,7 @@ class ProcessingTaskService:
         return ProcessingTaskResponse(
             id=task.id,
             task_type=task.task_type,
+            ffsubsync_lyrics=task.ffsubsync_lyrics,
             source_kind=task.source_kind,
             target_queue_item_id=task.target_queue_item_id,
             target_media_item_id=task.target_media_item_id,

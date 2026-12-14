@@ -25,6 +25,8 @@ class LyricsUIAdapter {
     this.elements = {};
     this.eventListeners = [];
     this.unsubscribe = null;
+    // ffsubsync is on by default whenever word-synced (upgraded) lyrics are selected.
+    this.ffsubsyncEnabled = true;
     
     this.resolveElements();
   }
@@ -52,6 +54,7 @@ class LyricsUIAdapter {
       panel: 'panel',
       downgradeBtn: 'downgradeBtn',
       upgradeHint: 'upgradeHint',
+      ffsubsyncToggle: 'ffsubsyncToggle',
     };
 
     Object.entries(selectors).forEach(([configKey, elementKey]) => {
@@ -163,6 +166,16 @@ class LyricsUIAdapter {
       };
       this.elements.downgradeBtn.addEventListener('click', handler);
       this.eventListeners.push({ element: this.elements.downgradeBtn, event: 'click', handler });
+    }
+
+    if (this.elements.ffsubsyncToggle) {
+      const handler = (e) => {
+        e.preventDefault();
+        this.ffsubsyncEnabled = !this.ffsubsyncEnabled;
+        this.updateFfsubsyncToggle(this.manager.getState());
+      };
+      this.elements.ffsubsyncToggle.addEventListener('click', handler);
+      this.eventListeners.push({ element: this.elements.ffsubsyncToggle, event: 'click', handler });
     }
 
     if (this.elements.whisperxLanguageInput) {
@@ -329,6 +342,32 @@ class LyricsUIAdapter {
     if (this.elements.upgradeHint) {
       this.elements.upgradeHint.classList.toggle('hidden', !canToggle);
     }
+    this.updateFfsubsyncToggle(state);
+  }
+
+  /**
+   * The ffsubsync switch only applies to upgraded (word-synced TTML/Lyricsfile) lyrics.
+   */
+  isFfsubsyncApplicable(state = this.manager.getState()) {
+    return Boolean(
+      this.elements.ffsubsyncToggle &&
+      state.lyricsEnabled &&
+      (state.text || '').trim() &&
+      LyricsManager.isWordSyncedFormat(state.format)
+    );
+  }
+
+  isFfsubsyncRequested() {
+    return Boolean(this.ffsubsyncEnabled && this.isFfsubsyncApplicable());
+  }
+
+  updateFfsubsyncToggle(state) {
+    const toggle = this.elements.ffsubsyncToggle;
+    if (!toggle) return;
+    const applicable = this.isFfsubsyncApplicable(state);
+    toggle.classList.toggle('hidden', !applicable);
+    toggle.disabled = !applicable;
+    toggle.setAttribute('aria-checked', String(Boolean(this.ffsubsyncEnabled)));
   }
 
   /**

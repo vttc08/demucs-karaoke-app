@@ -188,3 +188,21 @@ There is no easy CPU-only alternative to WhisperX. A typical three-minute song m
 TTML timings are official music-lyrics timings, typically matching the original song release rather than a particular video edit. They are not a good fit for music videos with intros, outros, or other edits because the lyrics can become offset from the video. Use TTML for non-music videos with the original song timing or for uploaded MP3 files; use WhisperX when the video includes extra or changed sections.
 
 Using `Sherpa+Spleeter` with a TTML upgrade provides the fastest and best-case karaoke experience on CPU-only devices.
+
+#### Fix video timing with ffsubsync { #ffsubsync }
+
+![ffsubsync shifts every lyric line to match the vocals after a video intro.](../assets/images/tasks/ffsubsync-intro.svg)
+
+When you upgrade lyrics, **Sync Timing** is on by default. [ffsubsync](https://github.com/smacke/ffsubsync) shifts all the lyrics to match the vocals in the video. This is useful for official music videos with an intro or outro missing from the original recording.
+
+For songs that already have word-synchronized lyrics, open **Edit Media Details** and turn on **Re-sync lyrics timing (ffsubsync)**, then save. If the song has not been separated yet, the sync runs after karaoke processing finishes.
+
+ffsubsync works well for most music videos. A gap in the middle of the song can still throw off the timing.
+
+![After a mid-song skit, the remaining lyrics appear too early.](../assets/images/tasks/ffsubsync-gap.svg)
+
+!!! warning "Limitations"
+
+    - ffsubsync applies **one timing shift to the whole song**. It can correct a fixed offset, but a skit or edit in the middle can leave the lyrics after the gap out of sync. Use regular lyrics with WhisperX or choose a recording without the video edits.
+    - It needs a separated vocals track. It reuses the existing track or runs after vocal separation.
+    - It cannot fix lyrics from a different version of the song, such as a live, remixed, or radio edit with different lyrics.

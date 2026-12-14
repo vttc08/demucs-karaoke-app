@@ -190,6 +190,10 @@ def _ensure_queue_items_columns(bind_engine=None):
         statements.append(
             "ALTER TABLE queue_items ADD COLUMN requested_lyrics_alignment BOOLEAN NOT NULL DEFAULT 0"
         )
+    if "requested_lyrics_ffsubsync" not in columns:
+        statements.append(
+            "ALTER TABLE queue_items ADD COLUMN requested_lyrics_ffsubsync BOOLEAN NOT NULL DEFAULT 0"
+        )
     if "process_lyrics_lines" not in columns:
         statements.append(
             "ALTER TABLE queue_items ADD COLUMN process_lyrics_lines BOOLEAN NOT NULL DEFAULT 0"
@@ -228,6 +232,10 @@ def _ensure_processing_tasks_columns(bind_engine=None):
         statements.append("ALTER TABLE processing_tasks ADD COLUMN last_error_detail TEXT")
     if "whisperx_align_language_override" not in columns:
         statements.append("ALTER TABLE processing_tasks ADD COLUMN whisperx_align_language_override TEXT")
+    if "ffsubsync_lyrics" not in columns:
+        statements.append(
+            "ALTER TABLE processing_tasks ADD COLUMN ffsubsync_lyrics BOOLEAN NOT NULL DEFAULT 0"
+        )
     if "process_lyrics_lines" not in columns:
         statements.append(
             "ALTER TABLE processing_tasks ADD COLUMN process_lyrics_lines BOOLEAN NOT NULL DEFAULT 0"

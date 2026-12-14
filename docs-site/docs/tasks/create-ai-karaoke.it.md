@@ -188,3 +188,21 @@ Non esiste un'alternativa semplice a WhisperX per i dispositivi con la sola CPU.
 I timestamp TTML si basano in genere sulla versione ufficiale del brano, non su una specifica versione del video. Non sono quindi adatti ai video musicali con introduzioni, finali o altre modifiche: i testi potrebbero risultare fuori sincrono. Usa il TTML per video che mantengono la durata originale del brano o per file MP3 caricati; usa WhisperX se il video contiene sezioni aggiuntive.
 
 Combinare `Sherpa+Spleeter` con testi TTML offre la soluzione più rapida sui dispositivi con la sola CPU.
+
+#### Correggere la sincronizzazione del video con ffsubsync {#ffsubsync}
+
+![ffsubsync sposta tutto il testo per allinearlo alla voce dopo l’introduzione del video.](../assets/images/tasks/ffsubsync-intro-it.svg)
+
+Quando aggiorni il testo, **Sincronizza** è attivo per impostazione predefinita. [ffsubsync](https://github.com/smacke/ffsubsync) sposta tutto il testo per allinearlo alla voce del video. È utile per i video musicali con un’introduzione o un finale assenti nella registrazione originale.
+
+Per i brani che hanno già testi sincronizzati parola per parola, apri **Modifica dettagli file**, attiva **Risincronizza il testo (ffsubsync)** e salva. Se il brano non è ancora stato separato, la sincronizzazione viene eseguita al termine dell'elaborazione karaoke.
+
+ffsubsync funziona bene con la maggior parte dei video musicali. Una pausa a metà brano può però compromettere la sincronizzazione.
+
+![Dopo una scena a metà brano, il resto del testo appare in anticipo.](../assets/images/tasks/ffsubsync-gap-it.svg)
+
+!!! warning "Limitazioni"
+
+    - ffsubsync applica **un unico spostamento a tutto il brano**. Può correggere uno scarto costante, ma dopo una scena o un taglio a metà brano il testo può rimanere fuori sincrono. Usa il testo normale con WhisperX oppure scegli una registrazione senza i tagli del video musicale.
+    - È necessaria una traccia vocale separata. ffsubsync riutilizza la traccia esistente o si avvia dopo la separazione della voce.
+    - Non può correggere testi di un'altra versione del brano, come una versione live, un remix o un radio edit con testo diverso.

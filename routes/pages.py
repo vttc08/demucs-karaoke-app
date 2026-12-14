@@ -9,6 +9,7 @@ from starlette.concurrency import run_in_threadpool
 from fastapi.templating import Jinja2Templates
 from jinja2 import pass_context
 from sqlalchemy.orm import Session
+from adapters.ffsubsync import FFSubsyncAdapter
 from database import get_db
 from models import MediaItem, QueueStatus
 from routes.auth import get_admin_user
@@ -119,6 +120,7 @@ templates.env.globals["app_url"] = app_url
 templates.env.globals["static_asset_url"] = static_asset_url
 templates.env.globals["is_active_path"] = is_active_path
 templates.env.globals["docs_url"] = docs_url
+templates.env.globals["ffsubsync_available"] = FFSubsyncAdapter.is_available()
 templates.env.filters["public_url"] = app_url
 
 

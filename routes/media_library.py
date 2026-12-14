@@ -21,6 +21,7 @@ from models import (
     MediaCdgTranscodeRequest,
     MediaItem,
     MediaTrimRequest,
+    ProcessingTask,
     QueueItemCreate,
     normalize_line_processing_settings,
 )
@@ -236,6 +237,35 @@ def _demucs_availability() -> tuple[bool, str | None, str | None]:
     return True, None, None
 
 
+def _create_media_karaoke_task(
+    db: Session,
+    media_item: MediaItem,
+    *,
+    align_lyrics: bool,
+    ffsubsync_lyrics: bool,
+    whisperx_override: str | None,
+    process_lyrics_lines: bool,
+    max_line_length: int | None,
+    max_line_length_cjk: int | None,
+) -> ProcessingTask:
+    if align_lyrics:
+        create_task = (
+            processing_task_service.get_or_create_media_lyrics_align_task
+            if media_item.vocals_path and media_item.vocals_path.strip()
+            else processing_task_service.get_or_create_media_karaoke_align_task
+        )
+        return create_task(
+            db, media_item.id,
+            whisperx_align_language_override=whisperx_override,
+            process_lyrics_lines=process_lyrics_lines,
+            max_line_length=max_line_length,
+            max_line_length_cjk=max_line_length_cjk,
+        )
+    return processing_task_service.get_or_create_media_task(
+        db, media_item.id, ffsubsync_lyrics=ffsubsync_lyrics
+    )
+
+
 def _validate_alignment_request(
     *,
     align_lyrics: bool,
@@ -255,6 +285,7 @@ def _normalize_inline_lyrics_upload(
     lyrics_format: str | None,
     *,
     align_lyrics: bool,
+    ffsubsync_lyrics: bool = False,
 ) -> tuple[str | None, str | None, bool]:
     text = (lyrics_text or "").strip()
     normalized_format = (lyrics_format or "").strip().lower() or None
@@ -274,6 +305,8 @@ def _normalize_inline_lyrics_upload(
             normalized_format = "json"
             align_lyrics = False
 
+    if ffsubsync_lyrics and (normalized_format == "json" or not text):
+        align_lyrics = False
     return lyrics_text, normalized_format, align_lyrics
 
 
@@ -391,6 +424,7 @@ async def upload_media(
     lyrics_text: str | None = Form(None),
     lyrics_format: str | None = Form(None),
     align_lyrics: bool = Form(False),
+    ffsubsync_lyrics: bool = Form(False),
     whisperx_align_language_override: str | None = Form(None),
     process_lyrics_lines: bool = Form(False),
     max_line_length: int | None = Form(None),
@@ -427,7 +461,7 @@ async def upload_media(
     )
 
     if ext == ".zip":
-        karaoke_requested = False
+        karaoke_requested = karaoke_requested and ffsubsync_lyrics
         alignment_requested = False
         lyrics_text = None
         lyrics_format = None
@@ -448,24 +482,6 @@ async def upload_media(
                 normalized_title=normalized_title,
                 normalized_artist=normalized_artist,
             )
-            if add_to_queue:
-                queued_item = queue_service.add_to_queue(
-                    db,
-                    QueueItemCreate(
-                        media_item_id=media_item.id,
-                        title=media_item.title,
-                        artist=media_item.artist,
-                        is_karaoke=False,
-                        align_lyrics=False,
-                        process_lyrics_lines=False,
-                    ),
-                )
-                upload_committed = True
-                await manager.broadcast_queue_item_added(queued_item.model_dump(mode="json"))
-            else:
-                db.commit()
-                upload_committed = True
-            db.refresh(media_item)
         else:
             stem = build_media_stem(normalized_title, normalized_artist)
             filename, target_path = await asyncio.to_thread(
@@ -491,6 +507,7 @@ async def upload_media(
                 lyrics_text,
                 lyrics_format,
                 align_lyrics=alignment_requested,
+                ffsubsync_lyrics=ffsubsync_lyrics,
             )
             _validate_alignment_request(
                 align_lyrics=alignment_requested,
@@ -505,85 +522,91 @@ async def upload_media(
                     storage="media",
                 )
 
-            karaoke_available = False
-            if karaoke_requested:
-                karaoke_available, karaoke_warning, karaoke_warning_detail = _karaoke_availability(
-                    media_item
-                )
-                if not karaoke_available:
-                    alignment_requested = False
+        sync_requested, sync_warning = queue_service.resolve_ffsubsync_request(
+            media_item, requested=ffsubsync_lyrics, karaoke_requested=karaoke_requested
+        )
+        if ext == ".zip" and not sync_requested:
+            karaoke_requested = False
+        if sync_requested:
+            alignment_requested = False
+        standalone_sync = sync_requested and queue_service.has_vocals_file(media_item.vocals_path)
+        karaoke_available = False
+        if karaoke_requested and not standalone_sync:
+            karaoke_available, karaoke_warning, karaoke_warning_detail = (
+                _demucs_availability() if sync_requested else _karaoke_availability(media_item)
+            )
+            if not karaoke_available:
+                alignment_requested = False
+                if sync_requested:
+                    sync_requested = False
+                    sync_warning = karaoke_warning
 
-            if add_to_queue:
-                queued_item = queue_service.add_to_queue(
-                    db,
-                    QueueItemCreate(
-                        media_item_id=media_item.id,
-                        title=media_item.title,
-                        artist=media_item.artist,
-                        is_karaoke=karaoke_requested and karaoke_available,
-                        align_lyrics=alignment_requested and karaoke_available,
-                        whisperx_align_language_override=(
-                            whisperx_override if alignment_requested and karaoke_available else None
-                        ),
-                        process_lyrics_lines=(
-                            line_processing_requested if alignment_requested and karaoke_available else False
-                        ),
-                        max_line_length=(
-                            normalized_max_line_length
-                            if alignment_requested and karaoke_available
-                            else None
-                        ),
-                        max_line_length_cjk=(
-                            normalized_max_line_length_cjk
-                            if alignment_requested and karaoke_available
-                            else None
-                        ),
+        if add_to_queue:
+            queued_item = queue_service.add_to_queue(
+                db,
+                QueueItemCreate(
+                    media_item_id=media_item.id,
+                    title=media_item.title,
+                    artist=media_item.artist,
+                    is_karaoke=karaoke_requested and karaoke_available,
+                    align_lyrics=alignment_requested and karaoke_available,
+                    ffsubsync_lyrics=sync_requested and not standalone_sync,
+                    whisperx_align_language_override=(
+                        whisperx_override if alignment_requested and karaoke_available else None
                     ),
-                )
-                upload_committed = True
-                await manager.broadcast_queue_item_added(queued_item.model_dump(mode="json"))
-            else:
-                db.commit()
-                upload_committed = True
-            db.refresh(media_item)
+                    process_lyrics_lines=(
+                        line_processing_requested if alignment_requested and karaoke_available else False
+                    ),
+                    max_line_length=(
+                        normalized_max_line_length
+                        if alignment_requested and karaoke_available
+                        else None
+                    ),
+                    max_line_length_cjk=(
+                        normalized_max_line_length_cjk
+                        if alignment_requested and karaoke_available
+                        else None
+                    ),
+                ),
+            )
+            upload_committed = True
+            await manager.broadcast_queue_item_added(queued_item.model_dump(mode="json"))
+        else:
+            db.commit()
+            upload_committed = True
+        db.refresh(media_item)
 
-            try:
-                if queued_item is not None:
-                    task = processing_task_service.get_or_create_queue_task(db, queued_item.id)
-                    task_execution_coordinator.start(task.id)
-                    karaoke_task_id = task.id if karaoke_requested and karaoke_available else None
-                    karaoke_started = bool(karaoke_task_id)
-                elif karaoke_requested and karaoke_available:
-                    task = (
-                        processing_task_service.get_or_create_media_karaoke_align_task(
-                            db,
-                            media_item.id,
-                            whisperx_align_language_override=whisperx_override,
-                            process_lyrics_lines=line_processing_requested if alignment_requested else False,
-                            max_line_length=(
-                                normalized_max_line_length if alignment_requested else None
-                            ),
-                            max_line_length_cjk=(
-                                normalized_max_line_length_cjk if alignment_requested else None
-                            ),
-                        )
-                        if alignment_requested
-                        else processing_task_service.get_or_create_media_task(
-                            db,
-                            media_item.id,
-                            process_lyrics_lines=False,
-                            max_line_length=None,
-                            max_line_length_cjk=None,
-                        )
-                    )
-                    task_execution_coordinator.start(task.id)
+        try:
+            task = None
+            if standalone_sync:
+                task = processing_task_service.get_or_create_media_lyrics_ffsubsync_task(
+                    db, media_item.id
+                )
+            elif queued_item is not None and (ext != ".zip" or karaoke_available):
+                task = processing_task_service.get_or_create_queue_task(db, queued_item.id)
+            elif karaoke_requested and karaoke_available:
+                task = _create_media_karaoke_task(
+                    db,
+                    media_item,
+                    align_lyrics=alignment_requested,
+                    ffsubsync_lyrics=sync_requested,
+                    whisperx_override=whisperx_override,
+                    process_lyrics_lines=line_processing_requested,
+                    max_line_length=normalized_max_line_length,
+                    max_line_length_cjk=normalized_max_line_length_cjk,
+                )
+            if task is not None:
+                task_execution_coordinator.start(task.id)
+                if karaoke_available or standalone_sync:
                     karaoke_task_id = task.id
                     karaoke_started = True
-            except Exception as exc:
-                logger.exception("Failed to start upload processing media_id=%s", media_item.id)
-                if karaoke_requested:
-                    karaoke_warning = "task_start_failed"
-                    karaoke_warning_detail = str(exc)
+        except Exception as exc:
+            logger.exception("Failed to start upload processing media_id=%s", media_item.id)
+            if sync_requested:
+                sync_warning = "task_start_failed"
+            if karaoke_requested or sync_requested:
+                karaoke_warning = "task_start_failed"
+                karaoke_warning_detail = str(exc)
     except HTTPException:
         db.rollback()
         if installed_media_path is not None and not upload_committed:
@@ -613,6 +636,8 @@ async def upload_media(
         "queued": bool(add_to_queue),
         "queue_item_id": queued_item.id if queued_item else None,
         "lyrics_path": media_item.lyrics_path,
+        "ffsubsync_lyrics": sync_requested and karaoke_started,
+        "ffsubsync_warning": sync_warning,
         "karaoke_requested": karaoke_requested,
         "karaoke_started": karaoke_started,
         "karaoke_task_id": karaoke_task_id,
@@ -970,6 +995,9 @@ def rename_media_item(
     is_karaoke = payload.get("is_karaoke", False)
     if not isinstance(is_karaoke, bool):
         raise HTTPException(status_code=400, detail="is_karaoke must be a boolean")
+    ffsubsync_lyrics = payload.get("ffsubsync_lyrics", False)
+    if not isinstance(ffsubsync_lyrics, bool):
+        raise HTTPException(status_code=400, detail="ffsubsync_lyrics must be a boolean")
     align_lyrics = payload.get("align_lyrics", False)
     if not isinstance(align_lyrics, bool):
         raise HTTPException(status_code=400, detail="align_lyrics must be a boolean")
@@ -989,6 +1017,7 @@ def rename_media_item(
         lyrics_text,
         lyrics_format,
         align_lyrics=align_lyrics,
+        ffsubsync_lyrics=ffsubsync_lyrics,
     )
     (
         line_processing_requested,
@@ -1038,8 +1067,14 @@ def rename_media_item(
         media_item = db.query(MediaItem).filter(MediaItem.id == item_id).first()
         if media_item is None:
             raise MediaItemNotFoundError(f"Media item not found: {item_id}")
-        if is_karaoke or align_lyrics:
-            if align_lyrics and media_item.vocals_path and media_item.vocals_path.strip():
+        sync_requested, sync_warning = queue_service.resolve_ffsubsync_request(
+            media_item, requested=ffsubsync_lyrics, karaoke_requested=is_karaoke or align_lyrics
+        )
+        standalone_sync = sync_requested and queue_service.has_vocals_file(media_item.vocals_path)
+        if is_karaoke or align_lyrics or standalone_sync:
+            if standalone_sync:
+                karaoke_available = True
+            elif sync_requested or (align_lyrics and media_item.vocals_path and media_item.vocals_path.strip()):
                 karaoke_available, karaoke_warning, karaoke_warning_detail = _demucs_availability()
             else:
                 karaoke_available, karaoke_warning, karaoke_warning_detail = _karaoke_availability(
@@ -1047,31 +1082,18 @@ def rename_media_item(
                 )
             if karaoke_available:
                 try:
-                    if align_lyrics and media_item.vocals_path and media_item.vocals_path.strip():
-                        task = processing_task_service.get_or_create_media_lyrics_align_task(
-                            db,
-                            item_id,
-                            whisperx_align_language_override=whisperx_override,
-                            process_lyrics_lines=line_processing_requested,
-                            max_line_length=normalized_max_line_length,
-                            max_line_length_cjk=normalized_max_line_length_cjk,
-                        )
-                    elif align_lyrics:
-                        task = processing_task_service.get_or_create_media_karaoke_align_task(
-                            db,
-                            item_id,
-                            whisperx_align_language_override=whisperx_override,
-                            process_lyrics_lines=line_processing_requested,
-                            max_line_length=normalized_max_line_length,
-                            max_line_length_cjk=normalized_max_line_length_cjk,
-                        )
+                    if standalone_sync:
+                        task = processing_task_service.get_or_create_media_lyrics_ffsubsync_task(db, item_id)
                     else:
-                        task = processing_task_service.get_or_create_media_task(
+                        task = _create_media_karaoke_task(
                             db,
-                            item_id,
-                            process_lyrics_lines=False,
-                            max_line_length=None,
-                            max_line_length_cjk=None,
+                            media_item,
+                            align_lyrics=align_lyrics and not sync_requested,
+                            ffsubsync_lyrics=sync_requested,
+                            whisperx_override=whisperx_override,
+                            process_lyrics_lines=line_processing_requested,
+                            max_line_length=normalized_max_line_length,
+                            max_line_length_cjk=normalized_max_line_length_cjk,
                         )
                     task_execution_coordinator.start(task.id)
                     karaoke_started = True
@@ -1088,9 +1110,14 @@ def rename_media_item(
         logger.exception("Failed to rename media item media_id=%s", item_id)
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
+    sync_warning = sync_warning or (karaoke_warning if sync_requested else None)
+    if sync_warning:
+        summary["ffsubsync_warning"] = sync_warning
     return {
         "status": "ok",
         "summary": summary,
+        "ffsubsync_lyrics": sync_requested and karaoke_started,
+        "ffsubsync_warning": sync_warning,
         "karaoke_requested": is_karaoke,
         "karaoke_started": karaoke_started,
         "karaoke_task_id": karaoke_task_id,

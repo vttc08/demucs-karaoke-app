@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from models import MediaItem, ProcessingTask
 from services.media_thumbnail_service import MediaThumbnailService
+from services.lyrics_ffsubsync_service import is_json_lyrics_path
 from services.queue_service import QueueService
 from services.task_stream_service import task_stream_manager
 
@@ -71,7 +72,7 @@ class MediaLibraryService:
             db.query(func.max(ProcessingTask.id).label("task_id"))
             .filter(
                 ProcessingTask.target_media_item_id.in_(media_item_ids),
-                ProcessingTask.task_type == "media_karaoke",
+                ProcessingTask.task_type.in_(("media_karaoke", "media_lyrics_ffsubsync")),
                 ProcessingTask.status.in_(
                     ["pending", "downloading", "processing", "failed"]
                 ),
@@ -98,6 +99,9 @@ class MediaLibraryService:
         lyrics_kind = None
         if item.lyrics_path and item.lyrics_path.strip():
             lyrics_kind = Path(item.lyrics_path).suffix.lower().lstrip(".") or None
+        vocals_url, lyrics_url = QueueService()._repair_sidecar_fields(
+            item.media_path, item.vocals_path, item.lyrics_path
+        )
         task_snapshot = task_stream_manager.snapshot_now(task.id) if task else None
         return {
             "id": item.id,
@@ -108,6 +112,10 @@ class MediaLibraryService:
             "status": "missing" if item.missing else "synced",
             "thumbnail": MediaLibraryService._thumbnail_for(item),
             "has_multi_track": bool(item.vocals_path and item.vocals_path.strip()),
+            "has_vocals": QueueService.has_vocals_file(vocals_url),
+            "lyrics_is_word_synced_json": is_json_lyrics_path(
+                QueueService._media_url_to_file(lyrics_url)
+            ),
             "has_lyrics": bool(item.lyrics_path and item.lyrics_path.strip()),
             "lyrics_kind": lyrics_kind,
             "task_id": task.id if task else None,
