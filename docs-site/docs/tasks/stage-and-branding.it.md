@@ -25,7 +25,7 @@ Per agevolare l'accesso degli ospiti, configura un codice QR con un URL raggiung
 
 ### 2. Configurare la lobby del palco {#2-configure-the-stage-lobby}
 
-Quando la coda è vuota, l'applicazione mostra una schermata d'attesa predefinita con un video e un segnale audio in loop. Puoi sostituirli con i tuoi contenuti per personalizzare lo stage.
+Quando la coda è vuota, l'applicazione mostra una schermata d'attesa predefinita con un video in loop con musica strumentale rilassante. Puoi sostituirli con i tuoi contenuti per personalizzare lo stage.
 
 ![Lobby predefinita](../assets/images/tasks/stage-lobby.webp)
 

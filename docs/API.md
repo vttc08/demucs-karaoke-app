@@ -1594,6 +1594,7 @@ GET /stage
 ```
 
 Presentation-first stage player optimized for fullscreen output on desktop and mobile desktop mode.
+When the queue is empty and the configured lobby file is missing or unset, the stage loops a one-minute instrumental track with the lobby setup instructions.
 Uses minimal overlay controls (play/pause, skip, fullscreen) and compact up-next context.
 
 When the current item includes `vocals_path`, stage playback uses sidecar dual-track mixing:

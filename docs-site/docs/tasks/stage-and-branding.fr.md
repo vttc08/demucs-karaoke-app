@@ -25,7 +25,7 @@ To provide a seamless experience for guests, configure a QR code with a URL that
 
 ### 2. Configurer le lobby de la scène { #2-configure-the-stage-lobby }
 
-Lorsque la file d'attente est vide, l'application affiche un lobby par défaut de karaoké avec une vidéo en boucle et un ton.
+Lorsque la file d'attente est vide, l'application affiche un lobby par défaut de karaoké avec une vidéo en boucle accompagnée d’une douce musique instrumentale.
 
 ![Default lobby](../assets/images/tasks/stage-lobby.webp)
 

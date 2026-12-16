@@ -25,7 +25,7 @@ Para ofrecer una experiencia fluida a los invitados, configura un código QR con
 
 ### 2. Configura la sala de espera del escenario
 
-Cuando la cola está vacía, la aplicación muestra una sala de espera de karaoke predeterminada con un vídeo y un tono en bucle. Sustituirla por tu propio contenido puede dar un toque más personal al escenario.
+Cuando la cola está vacía, la aplicación muestra una sala de espera de karaoke predeterminada con un vídeo en bucle con música instrumental suave. Sustituirla por tu propio contenido puede dar un toque más personal al escenario.
 
 ![Sala de espera predeterminada](../assets/images/tasks/stage-lobby.webp)
 

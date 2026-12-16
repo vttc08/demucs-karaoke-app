@@ -253,8 +253,8 @@ The stage page uses a websocket-first model:
 - Stage QR size and placement are stored in browser local storage on `/stage`, so each device can keep its own layout.
 - The stage route resolves lobby playback in this order:
   1. Configured media URL exists (`/media/...` or `/cache/...`) -> use it.
-  2. Otherwise generate one deterministic fallback loop media file in `media_path`
-     (`stage-lobby-fallback.mp4`) via ffmpeg and use it.
+  2. Otherwise play the bundled one-minute instrumental loop at `/static/stage-lobby.mp4`.
+     No file is generated in the media library. Existing generated files are left untouched.
 - This keeps stage output continuously playable while queue items are unavailable.
 
 ## Sidecar multi-track playback

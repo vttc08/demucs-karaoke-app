@@ -25,7 +25,7 @@ To provide a seamless experience for guests, configure a QR code with a URL that
 
 ### 2. Configure the stage lobby
 
-When the queue is empty, the application displays a default karaoke lobby with a looping video and tone. Replacing it with your own lobby media can make the stage feel more personal.
+When the queue is empty, the application displays a default karaoke lobby with a looping video with soft instrumental music. Replacing it with your own lobby media can make the stage feel more personal.
 
 ![Default lobby](../assets/images/tasks/stage-lobby.webp)
 
