@@ -59,3 +59,16 @@ def offline_metadata_inference(monkeypatch):
     reset_metadata_provider_state()
     reset_lyrics_provider_health()
     clear_custom_provider_cache()
+
+
+@pytest.fixture
+def tagged_mp3():
+    from io import BytesIO
+    from mutagen.easyid3 import EasyID3
+
+    audio = BytesIO()
+    tags = EasyID3()
+    tags["title"] = "  夜   Song  "
+    tags["artist"] = "Singer"
+    tags.save(audio)
+    return audio.getvalue()

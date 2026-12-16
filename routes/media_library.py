@@ -9,6 +9,7 @@ import subprocess
 import threading
 import zipfile
 from pathlib import Path
+from typing import BinaryIO
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
@@ -36,6 +37,7 @@ from services.media_library_maintenance_service import (
     MediaLibraryMaintenanceService,
     MediaItemRenameConflictError,
 )
+from services.audio_metadata import MAX_METADATA_LENGTH, read_audio_tags
 from services.media_library_sync_service import MediaLibrarySyncService
 from services.lyrics_line_wrap import rewrap_lyrics_json
 from services.media_naming import build_media_stem
@@ -68,19 +70,24 @@ _ZIP_THUMBNAIL_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
 _ZIP_LYRICS_EXTENSIONS = (".json", ".lrc", ".srt", ".txt", ".cdg")
 _ZIP_VOCALS_EXTENSIONS = (".mp3", ".wav", ".m4a", ".flac", ".aac", ".ogg", ".opus", ".webm")
 _MEDIA_FILE_KINDS = {"main", "vocals", "lyrics"}
-_MAX_METADATA_LENGTH = 200
 _MAX_ZIP_COMPRESSION_RATIO = 100
 _UPLOAD_FILE_LOCK = threading.Lock()
 
 
-def _normalized_upload_metadata(title: str, artist: str | None) -> tuple[str, str | None]:
+def _normalized_upload_metadata(
+    title: str, artist: str | None, mp3: BinaryIO | None = None,
+) -> tuple[str, str | None]:
     normalized_title = " ".join((title or "").split()).strip()
     normalized_artist = " ".join((artist or "").split()).strip() or None
+    if mp3 is not None and (not normalized_title or not normalized_artist):
+        tag_title, tag_artist = read_audio_tags(mp3)
+        normalized_title = normalized_title or tag_title
+        normalized_artist = normalized_artist or tag_artist
     if not normalized_title:
         raise HTTPException(status_code=400, detail="title must not be blank")
-    if len(normalized_title) > _MAX_METADATA_LENGTH:
+    if len(normalized_title) > MAX_METADATA_LENGTH:
         raise HTTPException(status_code=400, detail="title is too long")
-    if normalized_artist and len(normalized_artist) > _MAX_METADATA_LENGTH:
+    if normalized_artist and len(normalized_artist) > MAX_METADATA_LENGTH:
         raise HTTPException(status_code=400, detail="artist is too long")
     return normalized_title, normalized_artist
 
@@ -424,10 +431,19 @@ def _cleanup_paths(paths: list[Path]) -> None:
             path.unlink()
 
 
+@router.post("/id3")
+def preview_id3(file: UploadFile = File(...)):
+    """Preview an MP3 tag block before uploading the track."""
+    if file.size is None or file.size > 4 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="ID3 block too large")
+    title, artist = read_audio_tags(file.file)
+    return {"title": title, "artist": artist}
+
+
 @router.post("/upload")
 async def upload_media(
     file: UploadFile = File(...),
-    title: str = Form(...),
+    title: str = Form(""),
     artist: str | None = Form(None),
     add_to_queue: bool = Form(True),
     is_karaoke: bool = Form(False),
@@ -449,7 +465,8 @@ async def upload_media(
             detail="Supported uploads are .mp3, .mp4, .webm, .mkv, .mov, .avi, .m4v, and .zip",
         )
 
-    normalized_title, normalized_artist = _normalized_upload_metadata(title, artist)
+    if file.size is not None and file.size > settings.max_upload_bytes:
+        raise HTTPException(status_code=413, detail="Uploaded media exceeds the configured limit")
     queued_item = None
     karaoke_requested = bool(is_karaoke)
     alignment_requested = bool(align_lyrics)
@@ -489,10 +506,13 @@ async def upload_media(
             media_item, filename = _import_zip_media_bundle(
                 db=db,
                 upload_file=file,
-                normalized_title=normalized_title,
-                normalized_artist=normalized_artist,
+                title=title,
+                artist=artist,
             )
         else:
+            normalized_title, normalized_artist = await asyncio.to_thread(
+                _normalized_upload_metadata, title, artist, file.file if ext == ".mp3" else None
+            )
             stem = build_media_stem(normalized_title, normalized_artist)
             filename, target_path = await asyncio.to_thread(
                 _copy_upload_to_media,
@@ -662,8 +682,8 @@ def _import_zip_media_bundle(
     *,
     db: Session,
     upload_file: UploadFile,
-    normalized_title: str,
-    normalized_artist: str | None,
+    title: str,
+    artist: str | None,
 ) -> tuple[MediaItem, str]:
     """Import a ZIP bundle containing one main media file and optional sidecars."""
     try:
@@ -724,6 +744,11 @@ def _import_zip_media_bundle(
                         detail="ZIP entry compression ratio is unsafe",
                     )
             _ensure_upload_disk_space(expanded_bytes)
+            if main_suffix == ".mp3":
+                with archive.open(main_entry) as mp3:
+                    normalized_title, normalized_artist = _normalized_upload_metadata(title, artist, mp3)
+            else:
+                normalized_title, normalized_artist = _normalized_upload_metadata(title, artist)
 
             settings.media_path.mkdir(parents=True, exist_ok=True)
             target_stem = source_stem

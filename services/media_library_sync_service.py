@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from config import settings
 from models import MediaItem, utc_now
+from services.audio_metadata import read_audio_tags
 from services.queue_service import QueueService
 from services.media_thumbnail_service import MediaThumbnailService
 
@@ -84,9 +85,10 @@ class MediaLibrarySyncService:
         for media_url, media_file in files_by_url.items():
             if media_url in rows_by_url:
                 continue
+            title, artist = read_audio_tags(media_file)
             new_item = MediaItem(
-                title=media_file.stem,
-                artist=None,
+                title=title or media_file.stem,
+                artist=artist,
                 file_stem=media_file.stem,
                 media_path=media_url,
                 missing=False,
@@ -234,6 +236,13 @@ class MediaLibrarySyncService:
         media_item.missing = False
         media_item.last_scanned_at = scanned_at
         media_item.file_stem = media_item.file_stem or media_file.stem
+
+        use_tag_title = not media_item.title or media_item.title == media_file.stem
+        if not media_item.youtube_id and (use_tag_title or not media_item.artist):
+            title, artist = read_audio_tags(media_file)
+            if title and use_tag_title:
+                media_item.title = title
+            media_item.artist = media_item.artist or artist
 
         sidecars_updated = 1 if self._refresh_sidecars(media_item, media_file) else 0
         thumbnails_updated = 0

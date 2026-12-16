@@ -236,6 +236,15 @@ class FFmpegAdapter:
                 return str(ffmpeg_path.with_name(sibling_name))
         return "ffprobe"
 
+    def probe_wav_tags(self, source_path: Path) -> dict[str, str]:
+        """Read WAV RIFF INFO and ID3 tags."""
+        result = subprocess.run(
+            [self.ffprobe_path, "-v", "error", "-f", "wav", "-show_entries",
+             "format_tags=title,artist", "-of", "json", str(source_path)],
+            check=True, capture_output=True, text=True, timeout=5,
+        )
+        return json.loads(result.stdout).get("format", {}).get("tags", {})
+
     def probe_media(self, source_path: Path) -> dict[str, object]:
         """Return duration, start time, and stream presence for a media file."""
         cmd = [

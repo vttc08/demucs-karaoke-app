@@ -251,6 +251,7 @@ See [docs/vocal-sync.md](docs/vocal-sync.md) for the Add Vocals workflow and off
         - Queued AI uploads use the queue preparation task; non-queued AI uploads create a media-library karaoke task
         - If Demucs becomes unavailable during submission, the upload is still saved and optionally queued without karaoke processing
         - Keep the default checked **Add to queue** toggle enabled to enqueue the new media item after upload
+        - Selecting an MP3 previews its title and artist from the ID3 block (up to 4 MiB) on the Karaoke server. Edit either field before uploading. Library scans also fill missing artists and replace filename titles from audio tags.
         - Uploaded audio files write embedded album art to a durable adjacent thumbnail sidecar when present
         - ZIP uploads are treated as imports: the archive must contain one main audio/video file and may include matching `.vocals.*`, `.lrc` / `.json`, and `.png` / `.jpg` / `.jpeg` / `.webp` sidecars; unrelated files are ignored
         - Successful uploads redirect to the media management page

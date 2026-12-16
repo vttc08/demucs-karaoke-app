@@ -27,6 +27,7 @@ dependencies = [
     "ytmusicapi>=1.8",
     "pyyaml>=6.0",
     "ffsubsync>=0.5.1",
+    "mutagen>=1.47",
 ]
 
 [tool.setuptools]

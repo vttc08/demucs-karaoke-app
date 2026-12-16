@@ -26,6 +26,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const archiveExtensions = new Set(['zip']);
 
     let selectedFile = null;
+    const titleInput = document.getElementById('song-title');
+    const artistInput = document.getElementById('artist-name');
+    let tagPreview = Promise.resolve();
     const inferMetadataBtn = document.getElementById('infer-metadata-btn');
     const uploadAutopilotBtn = document.getElementById('upload-autopilot-btn');
     let autopilotRunning = false;
@@ -194,7 +197,34 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
-    async function inferMetadataViaAPI(filename) {
+    async function previewMp3Tags(file) {
+        try {
+            const header = new Uint8Array(await file.slice(0, 10).arrayBuffer());
+            let block;
+            if (header.length === 10 && String.fromCharCode(...header.slice(0, 3)) === 'ID3') {
+                // ID3v2 stores the payload length in four seven-bit bytes.
+                const size = 10 + header.slice(6).reduce((n, byte) => n * 128 + byte, 0);
+                if (size > file.size || size > 4 * 1024 * 1024 || header.slice(6).some(b => b > 127)) return;
+                block = file.slice(0, size);
+            } else {
+                block = file.slice(-128);
+                if (await block.slice(0, 3).text() !== 'TAG') return;
+            }
+            const body = new FormData();
+            body.append('file', block, 'tags.mp3');
+            const response = await fetch(appUrl('/api/media/id3'), {method: 'POST', body});
+            if (!response.ok) return;
+            const tags = await response.json();
+            if (selectedFile !== file) return;
+            if (!titleInput.value && tags.title) titleInput.value = tags.title;
+            if (!artistInput.value && tags.artist) artistInput.value = tags.artist;
+            syncUploadLyricsMetadata();
+        } catch (error) {
+            console.warn('MP3 tag preview failed', error);
+        }
+    }
+
+    async function inferMetadataViaAPI(filename, fillMissing = false) {
         const { stem } = parseMetadataFromFilename(filename);
         
         try {
@@ -204,8 +234,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error(`API error: ${response.status}`);
             }
             const data = await response.json();
-            document.getElementById('song-title').value = data.title;
-            document.getElementById('artist-name').value = data.artist || '';
+            if (selectedFile?.name !== filename) return;
+            if (!fillMissing || !titleInput.value.trim()) titleInput.value = data.title;
+            if (!fillMissing || !artistInput.value.trim()) artistInput.value = data.artist || '';
             syncUploadLyricsMetadata();
         } catch (error) {
             console.error('Metadata inference failed:', error);
@@ -215,10 +246,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 inferMetadataBtn.disabled = false;
             }
         }
-    }
-
-    async function applyInferredMetadata(filename) {
-        await inferMetadataViaAPI(filename);
     }
 
     function dispatchCheckboxChange(toggle, checked) {
@@ -252,7 +279,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         setAutopilotBusy(true);
         try {
-            await applyInferredMetadata(selectedFile.name);
+            const file = selectedFile;
+            await tagPreview;
+            if (selectedFile !== file) return;
+            if (!titleInput.value.trim()) await inferMetadataViaAPI(file.name, true);
 
             await ensureDemucsHealth();
             if (!demucsHealth.healthy || !uploadAiToggle || uploadAiToggle.disabled) {
@@ -297,7 +327,7 @@ document.addEventListener('DOMContentLoaded', () => {
         inferMetadataBtn.addEventListener('click', (e) => {
             e.preventDefault();
             if (selectedFile) {
-                applyInferredMetadata(selectedFile.name);
+                inferMetadataViaAPI(selectedFile.name);
             }
         });
     }
@@ -373,11 +403,16 @@ document.addEventListener('DOMContentLoaded', () => {
             const file = files[0];
             const ext = file.name.split('.').pop().toLowerCase();
             if (['mp3', 'mp4', 'webm', 'mkv', 'mov', 'avi', 'm4v', 'zip'].includes(ext)) {
+                if (selectedFile) {
+                    titleInput.value = '';
+                    artistInput.value = '';
+                    syncUploadLyricsMetadata();
+                }
                 selectedFile = file;
+                titleInput.required = ext !== 'mp3';
+                tagPreview = ext === 'mp3' ? previewMp3Tags(file) : Promise.resolve();
                 if (ext === 'zip') {
                     const metadata = parseMetadataFromFilename(file.name);
-                    const titleInput = document.getElementById('song-title');
-                    const artistInput = document.getElementById('artist-name');
                     if (titleInput && metadata.title) {
                         titleInput.value = metadata.title;
                     }
@@ -416,6 +451,9 @@ document.addEventListener('DOMContentLoaded', () => {
         e.stopPropagation();
         selectedFile = null;
         fileInput.value = '';
+        titleInput.value = '';
+        artistInput.value = '';
+        syncUploadLyricsMetadata();
         updateFilePreview();
     });
 

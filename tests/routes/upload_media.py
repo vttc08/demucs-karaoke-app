@@ -1838,3 +1838,39 @@ def test_media_edit_alignment_without_vocals_creates_karaoke_align_task(client, 
     finally:
         settings.media_path = original_media
         settings.cache_path = original_cache
+
+
+def test_mp3_tag_preview_and_upload(client, tmp_path, monkeypatch, tagged_mp3):
+    monkeypatch.setattr(settings, "media_path", tmp_path)
+    files = {"file": ("track.mp3", tagged_mp3, "audio/mpeg")}
+    preview = client.post("/api/media/id3", files=files)
+    assert preview.json() == {"title": "夜 Song", "artist": "Singer"}
+    assert not list(tmp_path.iterdir())
+
+    for fields, expected in [
+        ({}, "Singer - 夜 Song.mp3"),
+        ({"artist": "Custom"}, "Custom - 夜 Song.mp3"),
+        ({"title": "Edited"}, "Singer - Edited.mp3"),
+    ]:
+        response = client.post("/api/media/upload", files=files, data={"add_to_queue": "false", **fields})
+        assert response.status_code == 200
+        assert response.json()["filename"] == expected
+        assert (tmp_path / expected).read_bytes() == tagged_mp3
+
+
+def test_invalid_mp3_preview(client):
+    response = client.post("/api/media/id3", files={"file": ("bad.mp3", b"ID3")})
+    assert response.json() == {"title": None, "artist": None}
+
+
+def test_zip_uses_main_mp3_tags(client, tmp_path, monkeypatch, tagged_mp3):
+    monkeypatch.setattr(settings, "media_path", tmp_path)
+    bundle = BytesIO()
+    with zipfile.ZipFile(bundle, "w") as archive:
+        archive.writestr("track.mp3", tagged_mp3)
+    response = client.post("/api/media/upload", data={"add_to_queue": "false"},
+                           files={"file": ("bundle.zip", bundle.getvalue())})
+    assert response.status_code == 200
+    with TestingSessionLocal() as db:
+        item = db.get(MediaItem, response.json()["media_id"])
+        assert (item.title, item.artist, item.file_stem) == ("夜 Song", "Singer", "track")

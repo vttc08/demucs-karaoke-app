@@ -449,3 +449,37 @@ def test_media_library_sync_service_generates_thumbnails_for_audio_files(db_sess
     finally:
         settings.media_path = original_media
         settings.cache_path = original_cache
+
+
+def test_audio_tags_on_discovery_and_rescan(db_session, tmp_path, monkeypatch, tagged_mp3):
+    monkeypatch.setattr(settings, "media_path", tmp_path)
+    service = MediaLibrarySyncService()
+    (tmp_path / "track.mp3").write_bytes(tagged_mp3)
+    (tmp_path / "track.lrc").write_text("lyrics")
+    service.scan_library(db_session)
+    item = db_session.query(MediaItem).filter_by(media_path="/media/track.mp3").one()
+    assert (item.title, item.artist) == ("夜 Song", "Singer")
+    assert (item.file_stem, item.lyrics_path) == ("track", "/media/track.lrc")
+
+    item.title, item.artist = "track", "Edited"
+    db_session.commit()
+    service.scan_media_item(db_session, item.id)
+    assert (item.title, item.artist) == ("夜 Song", "Edited")
+
+    item.title, item.artist = "Manual", None
+    db_session.commit()
+    service.scan_library(db_session)
+    assert (item.title, item.artist) == ("Manual", "Singer")
+
+
+def test_scan_wav_tags_and_unreadable_audio(db_session, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "media_path", tmp_path)
+    (tmp_path / "sample.wav").touch()
+    (tmp_path / "broken.mp3").write_bytes(b"ID3")
+    service = MediaLibrarySyncService()
+    with patch("adapters.ffmpeg.FFmpegAdapter.probe_wav_tags", return_value={"artist": "Singer"}):
+        service.scan_library(db_session)
+    wav = db_session.query(MediaItem).filter_by(media_path="/media/sample.wav").one()
+    broken = db_session.query(MediaItem).filter_by(media_path="/media/broken.mp3").one()
+    assert (wav.title, wav.artist) == ("sample", "Singer")
+    assert (broken.title, broken.artist) == ("broken", None)

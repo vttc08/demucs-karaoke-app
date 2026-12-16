@@ -468,6 +468,12 @@ Returns the current in-memory roster of active `/queue` viewers. This is mainly 
 
 ---
 
+### Preview MP3 tags
+
+`POST /api/media/id3` accepts a multipart `file` containing an ID3 block up to 4 MiB.
+It returns `title` and `artist` as strings or `null` without saving a library entry.
+The upload page requests this preview on MP3 selection. Larger tags are read at submission.
+
 ### Upload Media
 ```
 POST /api/media/upload
@@ -479,8 +485,8 @@ This endpoint intentionally accepts guest requests. Uploaded media and selected 
 
 **Form Fields:**
 - `file` (required): MP3, MP4, WebM, MKV, MOV, AVI, M4V, or ZIP file
-- `title` (required): media title
-- `artist` (optional): media artist
+- `title` (required unless the MP3 or bundled MP3 has a title tag): media title
+- `artist` (optional): media artist, defaulting to the embedded MP3 artist
 - `add_to_queue` (optional, default `true`): queue the uploaded media after saving
 - `is_karaoke` (optional, default `false`): request karaoke processing for the uploaded media
 - `lyrics_text` (optional): lyrics text to persist as a reusable sidecar
@@ -526,6 +532,7 @@ POST /api/media/scan
 ```
 
 Runs filesystem reconciliation against the configured media root.
+Both full and single-item scans read embedded audio tags for missing artists and titles that are blank or match the filename stem. New files without a title tag use the filename stem. Scans leave filenames and sidecar names unchanged.
 
 Behavior:
 - marks DB rows as `missing` when `media_path` is no longer present on disk
