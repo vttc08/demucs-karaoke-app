@@ -429,11 +429,12 @@ class LyricsUIAdapter {
     );
     if (!hasControls) return;
 
+    const wordSynced = LyricsManager.isWordSyncedFormat(state.format);
+    // Word-synced lyrics skip WhisperX but are rewrapped from their own word timings.
     const enabled = Boolean(
       state.lyricsEnabled &&
-      state.alignLyricsRequested &&
       state.format !== 'json' &&
-      !LyricsManager.isWordSyncedFormat(state.format)
+      (wordSynced || state.alignLyricsRequested)
     );
     const processEnabled = Boolean(state.processLyricsLines);
 
@@ -473,8 +474,8 @@ class LyricsUIAdapter {
     if (this.elements.processLinesDetail) {
       if (!enabled && state.format === 'json') {
         this.elements.processLinesDetail.textContent = this.t('queue.process_lyrics_lines_json_unsupported');
-      } else if (!enabled && LyricsManager.isWordSyncedFormat(state.format)) {
-        this.elements.processLinesDetail.textContent = this.t('lyrics.align_xml_skipped');
+      } else if (wordSynced) {
+        this.elements.processLinesDetail.textContent = this.t('queue.rewrap_word_synced_detail');
       } else {
         this.elements.processLinesDetail.textContent = this.t('queue.process_lyrics_lines_detail');
       }

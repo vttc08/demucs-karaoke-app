@@ -148,7 +148,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!canAlign && alignRequested) {
             lyricsManager.setAlignLyricsRequested(false);
         }
-        if (!canAlign && state.processLyricsLines) {
+        // Word-synced lyrics keep their rewrap setting even though WhisperX is skipped.
+        if (!canAlign && !ttmlLyrics && state.processLyricsLines) {
             lyricsManager.setLineProcessingSettings(false);
         }
         setSwitchToggleState(uploadLyricsAlignToggle, Boolean(canAlign && alignRequested), !canAlign);

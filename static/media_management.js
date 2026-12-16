@@ -370,7 +370,8 @@ function updateMediaEditLyricsControls() {
     const hasText = Boolean((state.text || "").trim());
     const ttmlLyrics = LyricsManager.isWordSyncedFormat(state.format);
     const canAlign = Boolean(isEnabled && hasText && !isLocked && !ttmlLyrics && demucsHealth.healthy);
-    if (!canAlign && state.processLyricsLines) {
+    // Word-synced lyrics keep their rewrap setting even though WhisperX is skipped.
+    if (!canAlign && !ttmlLyrics && state.processLyricsLines) {
         lyricsManager.setLineProcessingSettings(false);
     }
 

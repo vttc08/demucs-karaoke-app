@@ -581,7 +581,6 @@ function syncQueueConfigAlignControls() {
         if (!modalConfigInitializing) {
             modalAlignLyricsEnabled = false;
             modalAlignLyricsAutoEnabled = false;
-            modalProcessLyricsLinesEnabled = false;
         }
     } else if (
         lyricsFormat === 'lrc' &&
@@ -624,7 +623,12 @@ function syncQueueConfigAlignControls() {
         queueConfigLyricsLanguageInput.classList.toggle('opacity-60', queueConfigLyricsLanguageInput.disabled);
     }
 
-    const canProcessLines = Boolean(canAlign && modalAlignLyricsEnabled);
+    const wordSyncedLyrics = LyricsManager.isWordSyncedFormat(lyricsFormat);
+    // Word-synced lyrics skip WhisperX but are rewrapped from their own word timings.
+    const canProcessLines = Boolean(
+        (canAlign && modalAlignLyricsEnabled) ||
+        (lyricsEnabled && demucsHealth.healthy && wordSyncedLyrics && lyricsText)
+    );
     if (!canProcessLines && !modalConfigInitializing) {
         modalProcessLyricsLinesEnabled = false;
     } else if (canProcessLines && modalProcessLyricsLinesAutoEnabled) {
@@ -645,10 +649,10 @@ function syncQueueConfigAlignControls() {
             queueConfigLineProcessingDetail.textContent = t('lyrics.align_demucs_unavailable');
         } else if (lyricsFormat === 'json') {
             queueConfigLineProcessingDetail.textContent = t('queue.process_lyrics_lines_json_unsupported');
-        } else if (LyricsManager.isWordSyncedFormat(lyricsFormat)) {
-            queueConfigLineProcessingDetail.textContent = t('lyrics.align_xml_skipped');
         } else if (!lyricsText) {
             queueConfigLineProcessingDetail.textContent = t('lyrics.align_requires_text');
+        } else if (wordSyncedLyrics) {
+            queueConfigLineProcessingDetail.textContent = t('queue.rewrap_word_synced_detail');
         } else {
             queueConfigLineProcessingDetail.textContent = t('queue.rewrap_detail_short');
         }
@@ -1357,7 +1361,8 @@ async function submitQueueItem(selection, buttonElement, options = {}) {
     const lyricsText = lyricsEnabled ? lyricsManager.getSubmissionText() : '';
     const lyricsFormat = lyricsText ? inferQueueConfigLyricsFormat() : null;
     const alignLyrics = Boolean(lyricsEnabled && modalAlignLyricsEnabled && lyricsText && lyricsFormat !== 'json' && !LyricsManager.isWordSyncedFormat(lyricsFormat));
-    const processLyricsLines = Boolean(alignLyrics && modalProcessLyricsLinesEnabled);
+    const wordSyncedLyrics = Boolean(lyricsEnabled && lyricsText && LyricsManager.isWordSyncedFormat(lyricsFormat));
+    const processLyricsLines = Boolean((alignLyrics || wordSyncedLyrics) && modalProcessLyricsLinesEnabled);
     const whisperxAlignLanguageOverride = alignLyrics
         ? normalizeWhisperxLanguageCode(queueConfigLyricsLanguageInput?.value)
         : '';

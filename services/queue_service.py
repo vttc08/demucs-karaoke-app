@@ -12,6 +12,7 @@ from services.known_artists import known_artists
 from config import settings
 from adapters.ffsubsync import FFSubsyncAdapter
 from services.lyrics_ffsubsync_service import lyrics_is_word_synced_json
+from services.lyrics_line_wrap import rewrap_lyrics_json
 from services.media_naming import build_media_stem
 from services.media_thumbnail_service import MediaThumbnailService
 from services.task_stream_service import task_stream_manager
@@ -125,6 +126,8 @@ class QueueService:
                 item.lyrics_text,
                 lyrics_format=item.lyrics_format,
                 storage=None,
+                max_line_length=item.max_line_length if item.process_lyrics_lines else None,
+                max_line_length_cjk=item.max_line_length_cjk if item.process_lyrics_lines else None,
             )
 
         normalized_requester_id = self._normalize_optional_metadata(requester_id)
@@ -532,8 +535,15 @@ class QueueService:
         lyrics_text: str | None,
         lyrics_format: str | None = None,
         storage: str | None = "cache",
+        *,
+        max_line_length: int | None = None,
+        max_line_length_cjk: int | None = None,
     ) -> None:
-        """Persist lyrics text as a reusable sidecar for a media item."""
+        """Persist lyrics text as a reusable sidecar for a media item.
+
+        When both line lengths are given, word-timed lyrics (TTML, Lyricsfile)
+        are rewrapped after conversion to JSON, keeping their word timings.
+        """
         lyrics_text = (lyrics_text or "").strip()
         if not lyrics_text:
             return
@@ -542,6 +552,12 @@ class QueueService:
         if storage is None:
             storage = "media" if canonical is not None else "cache"
         if canonical is not None:
+            if max_line_length is not None and max_line_length_cjk is not None:
+                canonical = rewrap_lyrics_json(
+                    canonical,
+                    max_line_length=max_line_length,
+                    max_line_length_cjk=max_line_length_cjk,
+                )
             lyrics_text, lyrics_format = canonical, "json"
         suffix = self._lyrics_suffix(lyrics_text, lyrics_format)
         if storage == "media":

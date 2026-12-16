@@ -419,7 +419,8 @@ class LyricsManager {
       this.state.isSynced = this.state.format !== 'txt';
       if (LyricsManager.isWordSyncedFormat(this.state.format)) {
         this.state.alignLyricsRequested = false;
-        this.state.processLyricsLines = false;
+        // WhisperX is skipped, but rewrapping lines from word timings stays on by default.
+        this.state.processLyricsLines = true;
       }
     } else if (this.state.lyricsState === 'manual') {
       this.state.lyricsState = 'idle';
@@ -448,7 +449,8 @@ class LyricsManager {
       this.state.lyricsState = 'manual';
       if (LyricsManager.isWordSyncedFormat(this.state.format)) {
         this.state.alignLyricsRequested = false;
-        this.state.processLyricsLines = false;
+        // WhisperX is skipped, but rewrapping lines from word timings stays on by default.
+        this.state.processLyricsLines = true;
       }
       this.notifyListeners();
     } catch (error) {
@@ -469,7 +471,8 @@ class LyricsManager {
     this.state.lyricsState = 'resolved';
     if (LyricsManager.isWordSyncedFormat(this.state.format)) {
       this.state.alignLyricsRequested = false;
-      this.state.processLyricsLines = false;
+      // WhisperX is skipped, but rewrapping lines from word timings stays on by default.
+      this.state.processLyricsLines = true;
     } else if (this.state.format === 'lrc' && this.state.isSynced) {
       // Restoring the safe LRC representation should make WhisperX available again.
       this.state.alignLyricsRequested = true;

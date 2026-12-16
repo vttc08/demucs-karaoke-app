@@ -499,6 +499,7 @@
   "queue.process_lyrics_lines_detail": "在 WhisperX 對齊前先把過長歌詞拆成更短的顯示行。",
   "queue.rewrap_advanced": "行長度限制",
   "queue.rewrap_detail_short": "縮短顯示行",
+  "queue.rewrap_word_synced_detail": "使用歌詞自帶的逐字時間拆分長行",
   "queue.process_lyrics_lines_json_unsupported": "WhisperX JSON 已經分好行，不能在這裏重新拆分。",
   "queue.max_line_length": "英文最大字符數",
   "queue.max_line_length_cjk": "CJK 最大字符數",

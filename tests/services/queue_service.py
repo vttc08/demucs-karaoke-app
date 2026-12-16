@@ -700,6 +700,102 @@ def test_queue_service_normalizes_ttml_to_json_sidecar(db_session, tmp_path):
     finally:
         settings.media_path = original_media
 
+
+def _store_ttml_media(db_session, stem):
+    media = MediaItem(
+        title="Word Timed",
+        artist="Singer",
+        file_stem=stem,
+        media_path=f"/media/{stem}.mp4",
+        missing=False,
+    )
+    db_session.add(media)
+    db_session.flush()
+    return media
+
+
+def test_queue_service_rewraps_word_timed_ttml_sidecar_with_line_settings(db_session, tmp_path, monkeypatch):
+    """Word-timed TTML is split into display lines without WhisperX, keeping word timings."""
+    from tests.services.lyrics_service import TTML_SAMPLE
+
+    monkeypatch.setattr(settings, "media_path", tmp_path / "media")
+    settings.media_path.mkdir(parents=True, exist_ok=True)
+    media = _store_ttml_media(db_session, "rewrap-ttml")
+
+    QueueService().store_lyrics_sidecar(
+        media,
+        TTML_SAMPLE,
+        lyrics_format="ttml",
+        storage="media",
+        max_line_length=16,
+        max_line_length_cjk=12,
+    )
+
+    segments = json.loads((settings.media_path / "rewrap-ttml.json").read_text(encoding="utf-8"))["segments"]
+    assert len(segments) > 1
+    assert all(len(segment["text"]) <= 16 for segment in segments)
+    words = [word for segment in segments for word in segment["words"]]
+    assert [word["word"] for word in words] == ["I", "know", "that", "the", "bar", "closes", "at", "11"]
+    assert words[0]["start"] == 15.053 and words[-1]["end"] == 20.562
+
+
+def test_queue_service_keeps_ttml_lines_when_rewrap_fails(db_session, tmp_path, monkeypatch):
+    """A rewrap error must not drop the converted lyrics."""
+    import services.lyrics_line_wrap as lyrics_line_wrap_module
+    from tests.services.lyrics_service import TTML_SAMPLE
+
+    def broken_rewrap(*_args, **_kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(lyrics_line_wrap_module, "rewrap_segments", broken_rewrap)
+    monkeypatch.setattr(settings, "media_path", tmp_path / "media")
+    settings.media_path.mkdir(parents=True, exist_ok=True)
+    media = _store_ttml_media(db_session, "rewrap-fail")
+
+    QueueService().store_lyrics_sidecar(
+        media,
+        TTML_SAMPLE,
+        lyrics_format="ttml",
+        storage="media",
+        max_line_length=16,
+        max_line_length_cjk=12,
+    )
+
+    segments = json.loads((settings.media_path / "rewrap-fail.json").read_text(encoding="utf-8"))["segments"]
+    assert [segment["text"] for segment in segments] == ["I know that the bar closes at 11"]
+
+
+def test_queue_service_add_to_queue_rewraps_word_timed_lyrics_without_alignment(db_session, tmp_path, monkeypatch):
+    """Queueing upgraded word-timed lyrics applies the rewrap setting while WhisperX stays off."""
+    from tests.services.lyrics_service import TTML_SAMPLE
+
+    monkeypatch.setattr(settings, "media_path", tmp_path / "media")
+    settings.media_path.mkdir(parents=True, exist_ok=True)
+    media = _store_ttml_media(db_session, "queued-ttml")
+
+    created = QueueService().add_to_queue(
+        db_session,
+        QueueItemCreate(
+            media_item_id=media.id,
+            title="Word Timed",
+            artist="Singer",
+            is_karaoke=True,
+            lyrics_text=TTML_SAMPLE,
+            lyrics_format="ttml",
+            align_lyrics=False,
+            process_lyrics_lines=True,
+            max_line_length=16,
+            max_line_length_cjk=12,
+        ),
+    )
+
+    assert created.lyrics_path.endswith(".json")
+    lyrics_file = QueueService._media_url_to_file(created.lyrics_path)
+    segments = json.loads(lyrics_file.read_text(encoding="utf-8"))["segments"]
+    assert len(segments) > 1
+    queue_item = db_session.query(QueueItem).filter(QueueItem.id == created.id).one()
+    assert queue_item.requested_lyrics_alignment is False
+
 def test_queue_service_can_persist_media_adjacent_lyrics_sidecar(db_session, tmp_path):
     """Media-library lyrics should be saved next to the media file for scan discovery."""
     original_media = settings.media_path

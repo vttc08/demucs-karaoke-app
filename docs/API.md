@@ -251,7 +251,8 @@ Queue creation request bodies are limited to 512 KiB, and `lyrics_text` is limit
 
 If the `youtube_id` already exists in `media_items` with a usable local media file, the queue item is created against that existing media row and processing reuses the stored file instead of re-downloading the video again.
 When `lyrics_text` is supplied for karaoke items, plain/LRC input is persisted as a reusable cache sidecar so karaoke processing can skip a second lookup. TTML/XML and Lyricsfile (`lyrics_format: "lyricsfile"`) input is treated as already timed and is normalized to a canonical JSON sidecar beside the media file; `lyrics_format` is optional and is inferred when omitted. An explicit format takes precedence. Lyricsfile inputs are limited to 262,144 characters and 32 nesting levels. YAML aliases and merge keys are rejected. WhisperX-style JSON remains a media-sidecar format, while plain text remains an unsynced cache input until alignment completes.
-- `process_lyrics_lines` is an optional queue-only WhisperX override. When true, the server rewrites long plain/LRC lines before alignment using `max_line_length` (default `36`) and `max_line_length_cjk` (default `12`).
+- `process_lyrics_lines` is an optional per-song rewrap setting. When true, the server rewrites long plain/LRC lines before alignment using `max_line_length` (default `36`) and `max_line_length_cjk` (default `12`).
+- Word-timed TTML/Lyricsfile input still skips WhisperX, but `process_lyrics_lines` applies to it too: after conversion to JSON, long lines are split with the same line processor as the split/merge editor and keep their original word timings. If the rewrap fails, the unwrapped lines are stored.
 - When line processing is enabled for synced LRC, the original line timestamps are intentionally ignored and WhisperX rebuilds timing from the rewrapped display lines.
 
 ### Synced JSON Split/Merge Editor
@@ -485,7 +486,7 @@ This endpoint intentionally accepts guest requests. Uploaded media and selected 
 - `lyrics_text` (optional): lyrics text to persist as a reusable sidecar
 - `lyrics_format` (optional): `lrc`, `txt`, or `json`; inferred from text when omitted by queue/service paths
 - `align_lyrics` (optional, default `false`): request WhisperX word alignment from submitted plain/LRC lyrics. JSON lyrics are treated as already synced and are rejected for alignment.
-- `process_lyrics_lines` (optional, default `false`): rewrap lyrics into shorter display lines before WhisperX alignment
+- `process_lyrics_lines` (optional, default `false`): rewrap lyrics into shorter display lines before WhisperX alignment; word-timed TTML/Lyricsfile input is rewrapped from its own word timings without WhisperX
 - `max_line_length` (optional, default `36` when processing is enabled): max English line length for rewrapping
 - `max_line_length_cjk` (optional, default `12` when processing is enabled): max CJK line length for rewrapping
 

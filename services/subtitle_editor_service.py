@@ -11,13 +11,9 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from demucs_svc.lyrics_line_processor import process_lyric_lines
-from demucs_svc.whisperx_pipeline import (
-    ParsedLyricSegment,
-    _join_display_tokens,
-    _rebuild_segments,
-)
+from demucs_svc.whisperx_pipeline import _join_display_tokens
 from models import MediaItem, utc_now
+from services.lyrics_line_wrap import rewrap_segments
 from services.lyrics_service import LyricsService
 from services.queue_service import QueueService
 from services.subtitle_workflow_service import (
@@ -155,32 +151,11 @@ class SubtitleEditorService:
     ) -> list[dict[str, Any]]:
         if not segments:
             return []
-
-        processed_lines = process_lyric_lines(
-            [str(segment.get("text", "")).strip() for segment in segments if str(segment.get("text", "")).strip()],
+        rebuilt = rewrap_segments(
+            segments,
             max_line_length=max_line_length,
             max_line_length_cjk=max_line_length_cjk,
         )
-        if not processed_lines:
-            return []
-
-        processed_segments = [ParsedLyricSegment(text=line, start=0.0, end=0.0) for line in processed_lines]
-        aligned_words = [word for segment in segments for word in list(segment.get("words") or [])]
-        if not aligned_words:
-            return self._normalize_segments(
-                [
-                    {
-                        "start": 0.0,
-                        "end": 0.0,
-                        "text": line,
-                        "words": [{"word": line, "start": 0.0, "end": 0.0}],
-                    }
-                    for line in processed_lines
-                ]
-            )
-        rebuilt = _rebuild_segments(processed_segments, aligned_words)
-        if not rebuilt:
-            return []
         return self._compact_segments(rebuilt)
 
     def _load_segments(self, media_item: MediaItem) -> list[dict[str, Any]]:

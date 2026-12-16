@@ -24,6 +24,7 @@ The subtitle editor is an admin-only workflow for round-tripping synced JSON lyr
   containers); those wrappers are ignored so automatic upgrade validation sees the actual timed words
   and JSON conversion does not duplicate the wrapper text.
 - XML validation is kept separate so future upload flows can detect TTML or other XML inputs before deciding whether WhisperX alignment is needed.
+- When the queue, upload, or media-edit request enables rewrap (`process_lyrics_lines`), converted word-timed lyrics are rewrapped with `services/lyrics_line_wrap.py`, the same helper the split/merge editor's Process button uses. It wraps `demucs_svc/lyrics_line_processor.py` and reassigns the existing word timings, so WhisperX stays off.
 
 ## Split/Merge editor
 

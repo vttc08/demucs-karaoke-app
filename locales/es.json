@@ -499,6 +499,7 @@
   "queue.process_lyrics_lines_detail": "Dividir letras largas en líneas de visualización más cortas antes de la alineación WhisperX.",
   "queue.rewrap_advanced": "Límites de línea",
   "queue.rewrap_detail_short": "Líneas de pantalla cortadas",
+  "queue.rewrap_word_synced_detail": "Divide las líneas largas usando los tiempos por palabra de la letra",
   "queue.process_lyrics_lines_json_unsupported": "WhisperX JSON ya está segmentado y no puede ser reescrito aquí.",
   "queue.max_line_length": "Max Inglés chars",
   "queue.max_line_length_cjk": "Caracteres CJK máximos",

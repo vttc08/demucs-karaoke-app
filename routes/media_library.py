@@ -37,6 +37,7 @@ from services.media_library_maintenance_service import (
     MediaItemRenameConflictError,
 )
 from services.media_library_sync_service import MediaLibrarySyncService
+from services.lyrics_line_wrap import rewrap_lyrics_json
 from services.media_naming import build_media_stem
 from services.media_thumbnail_service import MediaThumbnailService
 from services.media_trim_service import (
@@ -286,6 +287,8 @@ def _normalize_inline_lyrics_upload(
     *,
     align_lyrics: bool,
     ffsubsync_lyrics: bool = False,
+    max_line_length: int | None = None,
+    max_line_length_cjk: int | None = None,
 ) -> tuple[str | None, str | None, bool]:
     text = (lyrics_text or "").strip()
     normalized_format = (lyrics_format or "").strip().lower() or None
@@ -301,6 +304,13 @@ def _normalize_inline_lyrics_upload(
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         if canonical is not None:
+            # Word-timed lyrics skip WhisperX but still honor the rewrap setting.
+            if max_line_length is not None and max_line_length_cjk is not None:
+                canonical = rewrap_lyrics_json(
+                    canonical,
+                    max_line_length=max_line_length,
+                    max_line_length_cjk=max_line_length_cjk,
+                )
             lyrics_text = canonical
             normalized_format = "json"
             align_lyrics = False
@@ -508,6 +518,8 @@ async def upload_media(
                 lyrics_format,
                 align_lyrics=alignment_requested,
                 ffsubsync_lyrics=ffsubsync_lyrics,
+                max_line_length=normalized_max_line_length,
+                max_line_length_cjk=normalized_max_line_length_cjk,
             )
             _validate_alignment_request(
                 align_lyrics=alignment_requested,
@@ -1013,12 +1025,6 @@ def rename_media_item(
     max_line_length_cjk = payload.get("max_line_length_cjk")
     if max_line_length_cjk is not None and not isinstance(max_line_length_cjk, int):
         raise HTTPException(status_code=400, detail="max_line_length_cjk must be an integer or null")
-    lyrics_text, lyrics_format, align_lyrics = _normalize_inline_lyrics_upload(
-        lyrics_text,
-        lyrics_format,
-        align_lyrics=align_lyrics,
-        ffsubsync_lyrics=ffsubsync_lyrics,
-    )
     (
         line_processing_requested,
         normalized_max_line_length,
@@ -1027,6 +1033,14 @@ def rename_media_item(
         process_lyrics_lines,
         max_line_length,
         max_line_length_cjk,
+    )
+    lyrics_text, lyrics_format, align_lyrics = _normalize_inline_lyrics_upload(
+        lyrics_text,
+        lyrics_format,
+        align_lyrics=align_lyrics,
+        ffsubsync_lyrics=ffsubsync_lyrics,
+        max_line_length=normalized_max_line_length,
+        max_line_length_cjk=normalized_max_line_length_cjk,
     )
     _validate_alignment_request(
         align_lyrics=align_lyrics,

@@ -290,6 +290,37 @@ def test_upload_media_ttml_input_converts_to_json_and_skips_alignment(client, tm
         settings.media_path = original_media
         settings.cache_path = original_cache
 
+def test_upload_media_ttml_input_rewraps_lines_when_requested(client, tmp_path, monkeypatch):
+    """Word-timed TTML uploads honor the rewrap setting even though WhisperX is skipped."""
+    monkeypatch.setattr(settings, "media_path", tmp_path / "media")
+    monkeypatch.setattr(settings, "cache_path", tmp_path / "cache")
+    settings.media_path.mkdir(parents=True, exist_ok=True)
+    settings.cache_path.mkdir(parents=True, exist_ok=True)
+
+    response = client.post(
+        "/api/media/upload",
+        data={
+            "title": "TTML Rewrap",
+            "artist": "Upload Artist",
+            "add_to_queue": "false",
+            "is_karaoke": "false",
+            "lyrics_text": TTML_SAMPLE,
+            "lyrics_format": "ttml",
+            "process_lyrics_lines": "true",
+            "max_line_length": "16",
+            "max_line_length_cjk": "12",
+        },
+        files={"file": ("ttml-rewrap.mp4", b"video-bytes", "video/mp4")},
+    )
+
+    assert response.status_code == 200
+    expected_stem = build_media_stem("TTML Rewrap", "Upload Artist")
+    segments = json.loads((settings.media_path / f"{expected_stem}.json").read_text(encoding="utf-8"))["segments"]
+    assert len(segments) > 1
+    assert all(len(segment["text"]) <= 16 for segment in segments)
+    assert " ".join(segment["text"] for segment in segments) == "I know that the bar closes at 11"
+
+
 def test_upload_media_alignment_rejects_json_lyrics(client, tmp_path):
     """WhisperX alignment requests require plain text or LRC input."""
     original_media = settings.media_path
@@ -1635,6 +1666,48 @@ def test_media_edit_patch_converts_ttml_and_skips_alignment(client, tmp_path):
     finally:
         settings.media_path = original_media
         settings.cache_path = original_cache
+
+def test_media_edit_patch_rewraps_ttml_lines_when_requested(client, tmp_path, monkeypatch):
+    """Media edit applies the rewrap setting to word-timed TTML without WhisperX."""
+    authenticate_admin_client(client)
+    monkeypatch.setattr(settings, "media_path", tmp_path / "media")
+    monkeypatch.setattr(settings, "cache_path", tmp_path / "cache")
+    settings.media_path.mkdir(parents=True, exist_ok=True)
+    settings.cache_path.mkdir(parents=True, exist_ok=True)
+    (settings.media_path / "rewrap-edit.mp4").write_text("video", encoding="utf-8")
+
+    with TestingSessionLocal() as db:
+        media = MediaItem(
+            title="Rewrap Edit",
+            artist="Singer",
+            file_stem="rewrap-edit",
+            media_path="/media/rewrap-edit.mp4",
+            missing=False,
+        )
+        db.add(media)
+        db.commit()
+        media_id = media.id
+
+    response = client.patch(
+        f"/api/media/{media_id}",
+        json={
+            "title": "Rewrap Edit",
+            "artist": "Singer",
+            "rename_on_disk": False,
+            "is_karaoke": False,
+            "process_lyrics_lines": True,
+            "max_line_length": 16,
+            "max_line_length_cjk": 12,
+            "lyrics_text": TTML_SAMPLE,
+            "lyrics_format": "ttml",
+        },
+    )
+
+    assert response.status_code == 200
+    segments = json.loads((settings.media_path / "rewrap-edit.json").read_text(encoding="utf-8"))["segments"]
+    assert len(segments) > 1
+    assert all(len(segment["text"]) <= 16 for segment in segments)
+
 
 def test_media_edit_alignment_with_existing_vocals_creates_align_task(client, tmp_path):
     """Media edit should align lyrics only when guide vocals already exist."""
