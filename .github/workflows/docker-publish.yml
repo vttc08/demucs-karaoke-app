@@ -11,7 +11,9 @@ on:
       - pyproject.toml
       - uv.lock
       - adapters/**
-      - demucs_svc/**
+      - demucs_svc/__init__.py
+      - demucs_svc/lyrics_line_processor.py
+      - demucs_svc/whisperx_pipeline.py
       - locales/**
       - routes/**
       - services/**
@@ -37,7 +39,9 @@ on:
       - pyproject.toml
       - uv.lock
       - adapters/**
-      - demucs_svc/**
+      - demucs_svc/__init__.py
+      - demucs_svc/lyrics_line_processor.py
+      - demucs_svc/whisperx_pipeline.py
       - locales/**
       - routes/**
       - services/**

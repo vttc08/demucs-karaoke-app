@@ -1,6 +1,8 @@
 # Main App Deployment Notes
 
 This guide covers the lightweight karaoke main app only. Keep `demucs_svc/` on its own GPU-capable host and connect to it through `DEMUCS_API_URL`.
+For a CPU-only Linux host, the separation-only Sherpa+Spleeter Docker image is described in
+[Separation Backends](separation-backends.md#docker-cpu-only-sherpaspleeter-image).
 
 ## Home Server Checklist
 

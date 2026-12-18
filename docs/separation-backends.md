@@ -108,3 +108,60 @@ curl "http://127.0.0.1:8001/health?separation_backend=sherpa_spleeter&sherpa_spl
 The response advertises `supported_backends`, reports each backend's checks separately, and derives
 overall health from the requested backend. Missing Python packages, FFmpeg, or either ONNX model are
 reported before a Sherpa job is accepted. The worker never falls back between backends silently.
+
+## Docker CPU-only Sherpa+Spleeter Image
+
+`demucs_svc/Dockerfile` builds a separation-only worker for Linux hosts without a GPU, including
+low-end amd64 and arm64 machines. It contains only the `sherpa_spleeter` backend: no PyTorch,
+Demucs, or WhisperX. Requests that select `demucs` or include lyrics for WhisperX alignment fail
+readiness clearly instead of falling back.
+
+The image is published to Docker Hub as `vttc08/demucs-karaoke-spleeter` (`latest` plus a
+`<yyyymmdd>-<sha>` tag) by `.github/workflows/spleeter-docker-publish.yml` on every push to `main`
+that changes `demucs_svc/`. The workflow builds the image, runs a real separation over HTTP as a
+smoke test, and then publishes `linux/amd64` and `linux/arm64`.
+
+Run it with the bundled Compose file:
+
+```bash
+cd demucs_svc            # or any directory containing a copy of compose.yml
+mkdir -p data            # create before starting so it is owned by PUID:PGID
+docker compose up -d
+curl "http://127.0.0.1:8001/health"
+```
+
+Then, in the main app's `/settings`, set the Demucs URL to `http://<host>:8001` and the separation
+backend to `sherpa_spleeter`. The main app may keep `Device=cuda`; separation still runs on CPU.
+
+Image details:
+
+- The default `fp16` model bundle is baked in at `/opt/sherpa_spleeter`, so no download step is
+  needed after `docker pull`. Build with `--build-arg SHERPA_SPLEETER_VARIANTS="fp16 int8"` to
+  include more variants.
+- Scratch uploads and stems live under `/data/io`; mount `/data` to keep them on the host.
+- The container runs as an unprivileged user. Compose maps it to `PUID`/`PGID` (default 1000).
+- Static FFmpeg is included for input normalization and MP3 stems.
+- The Docker healthcheck reports healthy only when `/health` returns `status: ok` for the
+  Sherpa backend, and sends `DEMUCS_API_KEY` when one is configured.
+
+Optional settings go in a `.env` next to `compose.yml`:
+
+```dotenv
+# Require X-API-Key on API requests (set the same key in the main app).
+DEMUCS_API_KEY=
+# Lower on small hosts; defaults to min(8, host CPUs).
+SHERPA_SPLEETER_NUM_THREADS=2
+```
+
+Compose pins the in-container paths (`DEMUCS_IO_ROOT`, `SHERPA_SPLEETER_MODEL_ROOT`,
+`SHERPA_SPLEETER_FFMPEG_PATH`), so a host-oriented `.env` cannot point them at missing directories.
+Uncomment `cpus` and `mem_limit` in `compose.yml` to cap resources on a shared host.
+
+Build locally from the repository root:
+
+```bash
+docker build -t karaoke-spleeter demucs_svc
+```
+
+Dependencies come from `demucs_svc/requirements-spleeter.txt`, which pins the direct packages
+separately from the full CPU/CUDA profiles.

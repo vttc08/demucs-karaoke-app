@@ -1,0 +1,25 @@
+services:
+  spleeter:
+    image: vttc08/demucs-karaoke-spleeter:latest
+    container_name: karaoke-spleeter
+    user: "${PUID:-1000}:${PGID:-1000}"
+    ports:
+      - "8001:8001"
+    # Optional: DEMUCS_API_KEY, SHERPA_SPLEETER_NUM_THREADS, SHERPA_SPLEETER_MODEL, ...
+    env_file:
+      - path: .env
+        required: false
+    # Container paths are fixed here so a host-oriented .env cannot point them
+    # at directories that do not exist inside the image.
+    environment:
+      SEPARATION_BACKEND: sherpa_spleeter
+      DEMUCS_DEVICE: cpu
+      DEMUCS_IO_ROOT: /data/io
+      SHERPA_SPLEETER_MODEL_ROOT: /opt/sherpa_spleeter
+      SHERPA_SPLEETER_FFMPEG_PATH: ffmpeg
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+    # Uncomment to cap resources on a shared low-end host.
+    # cpus: "2"
+    # mem_limit: 2g

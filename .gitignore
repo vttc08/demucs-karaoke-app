@@ -59,6 +59,7 @@ karaoke_cache/
 demucs_svc/.cache/
 demucs_svc/model_data/
 demucs_svc/io/
+demucs_svc/data/
 
 # Test coverage
 .coverage
