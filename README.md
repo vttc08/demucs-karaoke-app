@@ -172,6 +172,23 @@ Install the matching PyTorch build using the command above, adjusted for your CU
 </details>
 
 <details>
+<summary>Docker: CPU-only Spleeter separation (Linux, low-end hardware)</summary>
+
+A lightweight separation-only image runs the faster `sherpa_spleeter` backend on CPU, with no GPU, PyTorch, Demucs, or WhisperX. It works on amd64 and arm64 hosts. Lyrics alignment is not available with this image.
+
+```bash
+mkdir karaoke-spleeter && cd karaoke-spleeter
+curl -O https://raw.githubusercontent.com/vttc08/demucs-karaoke-app/main/demucs_svc/compose.yml
+mkdir -p data
+docker compose up -d
+curl http://localhost:8001/health
+```
+
+In the main app's `/settings`, point the Demucs URL at `http://<host>:8001` and set the separation backend to `sherpa_spleeter`. See [docs/separation-backends.md](docs/separation-backends.md#docker-cpu-only-sherpaspleeter-image) for tuning options.
+
+</details>
+
+<details>
 <summary>Configuration web interface</summary>
 
 Navigate to [http://application:8000/login](http://application:8000/login), or use the server's IP address (and base URL, if configured). Log in, then navigate to [/settings](http://application:8000/settings).

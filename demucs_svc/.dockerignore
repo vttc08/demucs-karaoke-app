@@ -1,0 +1,13 @@
+# Build context is demucs_svc/. Start from an empty context and allowlist only
+# what the Sherpa+Spleeter image copies. Never send .env, scratch io/, or local
+# model downloads to the builder.
+*
+
+!Dockerfile
+!.dockerignore
+!requirements-spleeter.txt
+!*.py
+!separation/
+!separation/*.py
+!templates/
+!templates/**

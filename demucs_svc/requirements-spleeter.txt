@@ -1,0 +1,13 @@
+# Minimal CPU-only profile for the Sherpa+Spleeter separation container.
+# Excludes PyTorch, Demucs and WhisperX; only the `sherpa_spleeter` backend is
+# usable with these dependencies. Direct dependencies are pinned so image
+# rebuilds stay reproducible; bump them deliberately and let CI smoke-test.
+fastapi==0.168.3
+uvicorn==0.58.0
+python-multipart==0.0.36
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-dotenv==1.2.4
+sherpa-onnx==2.0.4
+numpy==2.5.5
+soundfile==0.14.0
