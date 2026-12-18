@@ -127,6 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
             uploadBtn: '#upload-lyrics-upload-btn',
             downgradeBtn: '#upload-lyrics-downgrade-btn',
             upgradeHint: '#upload-lyrics-upgrade-hint',
+            ffsubsyncToggle: '#upload-lyrics-ffsubsync-toggle',
             fileInput: '#upload-lyrics-file',
             whisperxLanguageInput: '#upload-lyrics-whisperx-language-code',
             processLinesToggle: '#lyrics-process-lines-toggle',
@@ -493,6 +494,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 formData.append('lyrics_text', lyricsPayload.lyrics_text);
                 formData.append('lyrics_format', lyricsPayload.lyrics_format);
                 formData.append('align_lyrics', Boolean(lyricsPayload.align_lyrics));
+                formData.append('ffsubsync_lyrics', Boolean(lyricsUIAdapter?.isFfsubsyncRequested()));
                 formData.append('process_lyrics_lines', Boolean(lyricsPayload.process_lyrics_lines));
                 if (lyricsPayload.process_lyrics_lines) {
                     formData.append('max_line_length', String(lyricsPayload.max_line_length));
@@ -546,6 +548,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         showToast(t(warningKey, {
                             detail: response.karaoke_warning_detail || t('queue.demucs_unavailable'),
                         }), true);
+                        window.setTimeout(finalizeRedirect, 1800);
+                    } else if (response.ffsubsync_warning) {
+                        const ffsubsyncWarningKeys = {
+                            ffsubsync_unavailable: 'lyrics.ffsubsync_warning_ffsubsync_unavailable',
+                            ffsubsync_requires_word_synced_json: 'lyrics.ffsubsync_warning_ffsubsync_requires_word_synced_json',
+                            ffsubsync_requires_vocals: 'lyrics.ffsubsync_warning_ffsubsync_requires_vocals',
+                        };
+                        showToast(t(ffsubsyncWarningKeys[response.ffsubsync_warning] || 'lyrics.ffsubsync_warning_generic'), true);
                         window.setTimeout(finalizeRedirect, 1800);
                     } else {
                         finalizeRedirect();

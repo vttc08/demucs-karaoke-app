@@ -147,3 +147,31 @@ def test_upload_ignores_unavailable_sync(client):
     assert response.json()["ffsubsync_lyrics"] is False
     with TestingSessionLocal() as db:
         assert db.query(ProcessingTask).count() == 0
+
+
+def test_upload_page_renders_sync_timing_toggle(client, monkeypatch):
+    from routes.pages import templates
+
+    monkeypatch.setitem(templates.env.globals, "ffsubsync_available", True)
+    response = client.get("/upload")
+    assert response.status_code == 200
+    assert 'id="upload-lyrics-ffsubsync-toggle"' in response.text
+
+
+def test_audio_upload_with_word_synced_lyrics_schedules_ffsubsync(client):
+    healthy = DemucsHealthResponse(api_url="http://demucs", healthy=True, detail="ok")
+    with patch("routes.media_library.runtime_settings_service.get_demucs_health", return_value=healthy), \
+            patch("routes.media_library.task_execution_coordinator.start"):
+        response = client.post("/api/media/upload", data={
+            "title": "Upload", "add_to_queue": False, "is_karaoke": True,
+            "lyrics_text": LYRICS, "lyrics_format": "json", "align_lyrics": False,
+            "ffsubsync_lyrics": True,
+        }, files={"file": ("song.mp3", b"audio", "audio/mpeg")})
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["ffsubsync_lyrics"] is True
+    assert payload["ffsubsync_warning"] is None
+    with TestingSessionLocal() as db:
+        task = db.get(ProcessingTask, payload["karaoke_task_id"])
+        assert task.task_type == "media_karaoke"
+        assert task.ffsubsync_lyrics is True

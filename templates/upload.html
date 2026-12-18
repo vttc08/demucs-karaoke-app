@@ -155,6 +155,7 @@
                                 <span data-lyrics-toggle-icon class="material-symbols-outlined text-sm">auto_awesome</span>
                                 <span data-lyrics-toggle-label>{{ t('lyrics.upgrade_ttml') }}</span>
                             </button>
+                            {% with ffs_id='upload-lyrics-ffsubsync-toggle' %}{% include '_ffsubsync_toggle.html' %}{% endwith %}
                             <input type="file" id="upload-lyrics-file" class="hidden" accept=".lrc,.txt,.json,.ttml" />
                         </div>
 
