@@ -21,10 +21,12 @@ mv .env.example .env
 
 - Utilisez un éditeur de texte comme `vim` ou `nano` pour examiner la section `environment` dans `compose.yml` et `.env`. La configuration par défaut devrait être suffisante pour la plupart des cas d'utilisation.
 
-Deux images sont disponibles :
+Images de l’application principale :
 
 - `vttc08/demucs-karaoke-app` est l'image par défaut utilisée par `compose.yml`.
 - `vttc08/demucs-karaoke-app:vocal-sync` est une image plus grande qui inclut `numpy` et `scipy`, qui sont nécessaires pour le workflow de synchronisation vocale.
+
+Pour isoler la voix sur CPU, lancez [Spleeter](demucs-service.md#spleeter-docker) dans un service distinct.
 
 !!! note
 

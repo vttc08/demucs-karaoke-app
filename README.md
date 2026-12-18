@@ -74,9 +74,11 @@ You should be able to search, download or queue existing karaoke songs.
 
 ### Demucs/WhisperX Service
 
-For advanced features such as vocal separation and karaoke lyrics timing, the Demucs service is required. This service can be installed on a different computer. An Nvidia GPU is preferred for CUDA acceleration, but CPU-only mode will work more slowly.
+The full Demucs service separates vocals and uses WhisperX to align lyrics. You can run it on another computer. An NVIDIA GPU with CUDA speeds up processing, especially for lyrics alignment.
 
-> Note: I do not have a Linux machine with Nvidia graphics, so these steps have only been tested on Windows. If you have experience running GPU-accelerated machine learning in Linux or Docker, feel free to test and contribute.
+For vocal separation on a low-end Linux server without a GPU, use the [Spleeter Docker image](https://hub.docker.com/r/vttc08/demucs-karaoke-spleeter). It doesn’t include WhisperX. See the [CPU-only setup guide and lyrics options](https://vttc08.github.io/demucs-karaoke-app/getting-started/demucs-service/#spleeter-docker).
+
+> Note: I do not have a Linux machine with Nvidia graphics, so I’ve only tested the full GPU setup on Windows. If you have experience running GPU-accelerated machine learning in Linux or Docker, feel free to test and contribute.
 
 <details>
 <summary>Installing Demucs service</summary>
@@ -178,13 +180,15 @@ A lightweight separation-only image runs the faster `sherpa_spleeter` backend on
 
 ```bash
 mkdir karaoke-spleeter && cd karaoke-spleeter
-curl -O https://raw.githubusercontent.com/vttc08/demucs-karaoke-app/main/demucs_svc/compose.yml
+curl -fLO https://raw.githubusercontent.com/vttc08/demucs-karaoke-app/main/demucs_svc/compose.yml
 mkdir -p data
-docker compose up -d
-curl http://localhost:8001/health
+PUID=$(id -u) PGID=$(id -g) docker compose up -d
+
+# Once the service starts, check its health.
+curl -fsS http://localhost:8001/health
 ```
 
-In the main app's `/settings`, point the Demucs URL at `http://<host>:8001` and set the separation backend to `sherpa_spleeter`. See [docs/separation-backends.md](docs/separation-backends.md#docker-cpu-only-sherpaspleeter-image) for tuning options.
+In the main app's `/settings`, point the Demucs URL at `http://<host>:8001` and select **Sherpa+Spleeter** with the **fp16** model. See [docs/separation-backends.md](docs/separation-backends.md#docker-cpu-only-sherpaspleeter-image) for tuning options.
 
 </details>
 

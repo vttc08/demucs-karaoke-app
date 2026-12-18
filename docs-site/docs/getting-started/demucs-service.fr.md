@@ -1,29 +1,52 @@
-# Service Démucs { #demucs-service }
+# Service Demucs { #demucs-service }
 
-Ce document décrit l'installation du service Demucs, qui exécute le traitement de karaoké sous l'IA pour supprimer les voix et générer des paroles chronométrées, créant du karaoké de n'importe quelle chanson.
+Le service Demucs utilise l’IA pour isoler la voix et synchroniser les paroles. Vous pouvez l’exécuter sur la même machine que l’application principale ou sur une autre machine équipée d’un GPU plus puissant.
 
-Le service peut fonctionner sur la même machine que l'application principale, ou sur une machine séparée avec plus de traitement GPU.
+Demucs et WhisperX sont lents sur CPU. Pour isoler uniquement la voix, essayez [Spleeter sur CPU](#spleeter-docker). Pour synchroniser les paroles avec WhisperX, installez le [service Demucs complet](#demucs_svc).
 
-!!! Warning
-    Le service nécessite un GPU Nvidia, AMD et Intel compatible avec CUDA peut ou non fonctionner avec PyTorch et n'est pas testé. Sans GPU, le traitement sera uniquement CPU et il est plus lent.
+Temps de traitement indicatifs pour une chanson de trois minutes.
 
-    Tableau ici est le temps de traitement approximatif pour une chanson typique de 3 minutes
+Testé sur Windows 11, CPU: Intel i7-12700K, GPU: Nvidia RTX 4070 Super 12 Go
 
-    Testé sur Windows 11, CPU: Intel i7-12700K, GPU: Nvidia RTX 4070 Super 12 Go
+| Moteur | GPU | CPU seul |
+|---|---|---|
+| Demucs htdemucs | 10s | 1m 20s |
+| SherpaONNX Spleeter | N/A | 20s |
+| WhisperX | 15s | 1m20s |
 
-    | Backends | GPU | CPU-Only |
-    |---|---|---|
-    | Demucs htdemucs | 10s | 1m 20s |
-    | SherpaONNX Spleeter | N/A | 20s |
-    | WhisperX | 15s | 1m20s |
+## Spleeter sous Linux avec Docker { #spleeter-docker }
 
-### 1. Install [Python 3.10](https://www.python.org/downloads/release/python-3100/). { #1-install-python-310httpswwwpythonorgdownloadsreleasepython-3100 }
+!!! warning "Cette image ne permet pas de synchroniser les paroles avec WhisperX"
+    Le conteneur sert uniquement à isoler la voix. Pour un minutage précis, configurez vos fournisseurs de paroles pour [télécharger des paroles synchronisées mot à mot](../tasks/create-ai-karaoke.md#ttml-lyrics-upgrade). Pour utiliser Spleeter avec WhisperX, installez le [service complet](#demucs_svc) et le modèle Spleeter directement sur la machine hôte.
+
+[`vttc08/demucs-karaoke-spleeter:latest`](https://hub.docker.com/r/vttc08/demucs-karaoke-spleeter) isole la voix sur amd64 et arm64 sans GPU. L’image inclut FFmpeg et le modèle fp16. Utilisez un répertoire distinct de celui de l’application principale.
+
+```bash
+mkdir karaoke-spleeter && cd karaoke-spleeter
+curl -fLO https://raw.githubusercontent.com/vttc08/demucs-karaoke-app/main/demucs_svc/compose.yml
+mkdir -p data
+PUID=$(id -u) PGID=$(id -g) docker compose up -d
+```
+
+Une fois le service démarré, vérifiez son état
+
+```bash
+curl -fsS http://localhost:8001/health
+```
+
+Dans les [paramètres de traitement du karaoké](../configuration/karaoke-processing.md) de l’application, indiquez l’URL du service `http://<host>:8001` en utilisant l’adresse du serveur sur le réseau local. Sélectionnez **Sherpa+Spleeter** et **fp16**, puis enregistrez. La configuration sur CPU est terminée.
+
+## Service complet avec Demucs et WhisperX { #demucs_svc }
+
+Les étapes ci-dessous utilisent Windows et PowerShell. Sous Linux, suivez les mêmes étapes en adaptant les commandes à votre interpréteur.
+
+### 1. Installer [Python 3.10](https://www.python.org/downloads/release/python-3100/). { #1-install-python-310httpswwwpythonorgdownloadsreleasepython-3100 }
 
 - Seul Python 3.10 a été testé avec toutes les dépendances ML. Les versions plus récentes de Python peuvent ne pas fonctionner.
-- You can also try using `uv` or `conda`, as long as you have a working virtual environment that can run `whisperx` and `demucs`.
+- Vous pouvez aussi utiliser `uv` ou `conda` dans un environnement virtuel capable d’exécuter `whisperx` et `demucs`.
 
 ### 2. Télécharger le code et les dépendances. { #2-download-the-code-and-dependencies }
-#### Demande { #application }
+#### Application { #application }
 ```powershell
 git clone https://github.com/vttc08/demucs-karaoke-app
 ```
@@ -37,7 +60,7 @@ py -3.10 -m venv .venv
 python -m pip install --upgrade pip
 ```
 
-#### Download [PyTorch](https://pytorch.org/get-started/locally/): { #download-pytorchhttpspytorchorgget-startedlocally }
+#### Télécharger [PyTorch](https://pytorch.org/get-started/locally/): { #download-pytorchhttpspytorchorgget-startedlocally }
 
 ```powershell
 pip install torch==2.8.0+cu126 torchaudio==2.8.0+cu126 torchvision==0.23.0+cu126 --index-url https://download.pytorch.org/whl/cu126
@@ -48,7 +71,7 @@ pip install torch==2.8.0+cu126 torchaudio==2.8.0+cu126 torchvision==0.23.0+cu126
 #### Dépendances du projet : { #project-dependencies }
 
 ```powershell
-cd demucs-karaoke-app # the location where you downloaded the code
+cd demucs-karaoke-app # dossier contenant le code téléchargé
 cd demucs_svc
 pip install -r requirements.txt
 ```
@@ -69,7 +92,7 @@ Certains modèles WhisperX nécessitent une authentification. Acceptez le contra
 - [pyannote/speaker-diarization](https://huggingface.co/pyannote/speaker-diarization)
 - [pyannote/segmentation](https://huggingface.co/pyannote/segmentation)
 
-Generate a personal access token from [Hugging Face](https://huggingface.co/settings/tokens) and save it to a file.
+Créez un jeton d’accès personnel sur [Hugging Face](https://huggingface.co/settings/tokens) et enregistrez-le dans un fichier.
 
 ```powershell
 New-Item -ItemType Directory -Force -Path $env:HF_HOME | Out-Null
@@ -77,7 +100,7 @@ $env:HF_TOKEN_PATH="$env:HF_HOME\token"
 Set-Content -Path $env:HF_TOKEN_PATH -Value "<your_huggingface_token>"
 ```
 
-If `HF_HOME` is not set, check your system or user environment variables.
+Si `HF_HOME` n’est pas défini, vérifiez les variables d’environnement du système ou de votre compte.
 
 ### 4. Exécutez l'application. { #4-run-the-application }
 
@@ -87,7 +110,7 @@ If `HF_HOME` is not set, check your system or user environment variables.
 
 ### 5. Vérifier la santé de l'application. { #5-verify-application-health }
 
-**PyTorche:**
+**PyTorch:**
 
    ```powershell
    python -c "import torch, torchaudio; print(torch.__version__); print(torchaudio.__version__); print(torch.cuda.is_available())"
@@ -100,9 +123,9 @@ If `HF_HOME` is not set, check your system or user environment variables.
    (curl.exe -fsSL http://localhost:8001/health | ConvertFrom-Json).supported_backends # demucs sherpa_spleeter
    ```
 
-### Conda configuration rapide (facultatif) { #conda-quick-setup-optional }
+### Configuration rapide de Conda (facultative) { #conda-quick-setup-optional }
 
-Si vous préférez Conde, créez un environnement et installez les dépendances du service Demucs avec :
+Si vous préférez Conda, créez un environnement et installez les dépendances du service Demucs avec :
 
 ```powershell
 conda create --name demucs-karaoke python=3.10
@@ -115,4 +138,4 @@ Installez la compilation PyTorch correspondante en utilisant la commande ci-dess
 
 ## Prochaines étapes { #next-steps }
 
-- [Configure the Demucs service](../configuration/karaoke-processing.md#demucs-service)
+- [Configurer le service Demucs](../configuration/karaoke-processing.md#demucs-service)

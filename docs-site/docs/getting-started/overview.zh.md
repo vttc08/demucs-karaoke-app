@@ -3,7 +3,7 @@
 DMKaraoke 由两项服务组成。
 
 - [主应用](#ways-to-deploy)：提供点歌队列、舞台控制和媒体管理功能的 Web 服务器。
-- [Demucs 服务](demucs-service.md)：独立运行 WhisperX 和 Demucs，用于分离人声和生成带时间轴的歌词。
+- [Demucs 服务](demucs-service.md)用于分离人声，也可以通过 WhisperX 同步歌词。如果只需要分离人声，可以[用 CPU 运行 Spleeter](demucs-service.md#spleeter-docker)。
 
 这种架构让你可以在性能要求较低的家用服务器上运行主应用，并将卡拉 OK 处理任务交给性能更强的电脑上的 Demucs 服务。Demucs 服务既可以运行在自己的另一台电脑上，也可以通过互联网使用朋友的电脑。两项服务通过 HTTP 通信，因此一项 Demucs 服务可以同时为多台卡拉 OK 服务器提供处理能力。
 

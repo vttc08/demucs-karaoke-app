@@ -21,10 +21,12 @@ mv .env.example .env
 
 - 使用 `vim` 或 `nano` 等文本编辑器，检查 `compose.yml` 中的 `environment` 部分和 `.env` 文件。默认配置通常已经能够满足大多数使用场景。
 
-目前提供两个 Docker 镜像：
+主应用镜像：
 
 - `vttc08/demucs-karaoke-app` 是 `compose.yml` 默认使用的镜像。
 - `vttc08/demucs-karaoke-app:vocal-sync` 是较大的镜像，包含人声同步工作流程所需的 `numpy` 和 `scipy`。
+
+如果只用 CPU 分离人声，可以单独部署 [Spleeter 服务](demucs-service.md#spleeter-docker)。
 
 !!! note
 

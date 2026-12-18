@@ -3,7 +3,7 @@
 DMKaraoke è composto da due servizi.
 
 - [Applicazione principale](#ways-to-deploy): un server web che gestisce la coda, i controlli dello stage e la libreria multimediale.
-- [Servizio Demucs](demucs-service.md): un'applicazione separata che esegue WhisperX e Demucs per separare le tracce vocali e generare i testi sincronizzati.
+- Il [servizio Demucs](demucs-service.md) separa la voce e può sincronizzare i testi con WhisperX. Per la sola separazione vocale, prova [Spleeter su CPU](demucs-service.md#spleeter-docker).
 
 Questa architettura permette di eseguire l'applicazione principale su un server domestico poco potente e il servizio Demucs su un computer più prestante, anche quello di un amico raggiungibile via Internet. I servizi comunicano tramite HTTP, quindi un singolo servizio Demucs può elaborare brani per più server karaoke.
 

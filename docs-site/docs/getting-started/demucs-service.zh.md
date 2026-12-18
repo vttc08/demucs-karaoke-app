@@ -1,11 +1,8 @@
 # Demucs 服务 { #demucs-service }
 
-本文介绍如何安装 Demucs 服务。该服务使用 AI 处理卡拉 OK 音频，分离人声并生成带时间轴的歌词，让你可以将歌曲制作成卡拉 OK。
+Demucs 服务使用 AI 分离人声并生成带时间轴的歌词。你可以将它和主应用部署在同一台电脑上，也可以单独部署在显卡性能更强的电脑上。
 
-Demucs 服务可以与主应用运行在同一台电脑上，也可以部署到另一台配备更强 GPU 的电脑上。
-
-!!! Warning
-    该服务需要支持 CUDA 的 NVIDIA GPU。AMD 和 Intel GPU 可能可以与 PyTorch 配合使用，但目前未经测试。没有 GPU 也可以运行，不过处理会完全使用 CPU，速度会更慢。
+只用 CPU 运行 Demucs 和 WhisperX 速度较慢。如果只需要分离人声，可以[用 CPU 运行 Spleeter](#spleeter-docker)。如果需要用 WhisperX 同步歌词，请安装[完整版 Demucs 服务](#demucs_svc)。
 
 下面是处理一首典型的 3 分钟歌曲所需时间的大致参考。
 
@@ -16,6 +13,32 @@ Demucs 服务可以与主应用运行在同一台电脑上，也可以部署到�
 | Demucs `htdemucs` | 约 10 秒 | 约 1 分 20 秒 |
 | SherpaONNX Spleeter | 不适用 | 约 20 秒 |
 | WhisperX | 约 15 秒 | 约 1 分 20 秒 |
+
+## 在 Linux 上用 Docker 部署 Spleeter { #spleeter-docker }
+
+!!! warning "此镜像不支持用 WhisperX 同步歌词"
+    此容器仅用于分离人声。要让歌词精确到每个词，请配置歌词源，以便[下载逐词同步歌词](../tasks/create-ai-karaoke.md#ttml-lyrics-upgrade)。如果想同时使用 Spleeter 和 WhisperX，请直接在宿主机上安装[完整版服务](#demucs_svc)和 Spleeter 模型。
+
+[`vttc08/demucs-karaoke-spleeter:latest`](https://hub.docker.com/r/vttc08/demucs-karaoke-spleeter) 支持 amd64 和 arm64，无需显卡即可分离人声。镜像已包含 FFmpeg 和 fp16 模型。请使用独立目录，以免覆盖主应用的配置。
+
+```bash
+mkdir karaoke-spleeter && cd karaoke-spleeter
+curl -fLO https://raw.githubusercontent.com/vttc08/demucs-karaoke-app/main/demucs_svc/compose.yml
+mkdir -p data
+PUID=$(id -u) PGID=$(id -g) docker compose up -d
+```
+
+服务启动后，检查运行状态
+
+```bash
+curl -fsS http://localhost:8001/health
+```
+
+在主应用的[卡拉 OK 处理设置](../configuration/karaoke-processing.md)中，将服务地址设为 `http://<host>:8001`，把 `<host>` 替换为服务器的局域网地址。选择 **Sherpa+Spleeter** 和 **fp16**，保存后即可使用，无需继续安装完整版。
+
+## 完整版 Demucs 和 WhisperX 服务 { #demucs_svc }
+
+以下步骤以 Windows 和 PowerShell 为例。Linux 上的安装流程类似，请根据所用的 shell 调整命令。
 
 ### 1. 安装 [Python 3.10](https://www.python.org/downloads/release/python-3100/) { #1-install-python-310 }
 

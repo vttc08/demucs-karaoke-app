@@ -1,11 +1,8 @@
 # Servizio Demucs {#demucs-service}
 
-Questa guida spiega come installare il servizio Demucs, che usa l'IA per rimuovere la voce e sincronizzare i testi, così da creare karaoke a partire da qualsiasi brano.
+Il servizio Demucs usa l’IA per separare la voce e sincronizzare i testi. Puoi eseguirlo sullo stesso computer dell’applicazione principale o su un altro con una GPU più potente.
 
-Il servizio può essere eseguito sullo stesso computer dell'applicazione principale oppure su un computer separato dotato di una GPU più potente.
-
-!!! warning "Attenzione"
-    Il servizio richiede una GPU NVIDIA compatibile con CUDA. Le GPU AMD e Intel non sono state testate e potrebbero non funzionare con PyTorch. Senza una GPU, l'elaborazione viene eseguita solo sulla CPU ed è più lenta.
+Demucs e WhisperX sono lenti su CPU. Se devi solo separare la voce, prova [Spleeter su CPU](#spleeter-docker). Per sincronizzare i testi con WhisperX, installa il [servizio Demucs completo](#demucs_svc).
 
 La tabella mostra i tempi di elaborazione approssimativi per un brano tipico di tre minuti.
 
@@ -16,6 +13,32 @@ Testato su Windows 11, CPU: Intel i7-12700K, GPU: Nvidia RTX 4070 Super 12GB
 | Demucs htdemucs | 10s | 1m 20s |
 | SherpaONNX Spleeter | N/A | 20s |
 | WhisperX | 15s | 1m20s |
+
+## Spleeter su Linux con Docker { #spleeter-docker }
+
+!!! warning "Questa immagine non consente di sincronizzare i testi con WhisperX"
+    Il container serve solo a separare la voce. Per una sincronizzazione precisa, configura i fornitori di testi per [scaricare testi sincronizzati parola per parola](../tasks/create-ai-karaoke.md#ttml-lyrics-upgrade). Per usare Spleeter con WhisperX, installa il [servizio completo](#demucs_svc) e il modello Spleeter direttamente sul sistema host.
+
+[`vttc08/demucs-karaoke-spleeter:latest`](https://hub.docker.com/r/vttc08/demucs-karaoke-spleeter) separa la voce su amd64 e arm64 senza GPU. Include FFmpeg e il modello fp16. Usa una directory separata da quella dell’applicazione principale.
+
+```bash
+mkdir karaoke-spleeter && cd karaoke-spleeter
+curl -fLO https://raw.githubusercontent.com/vttc08/demucs-karaoke-app/main/demucs_svc/compose.yml
+mkdir -p data
+PUID=$(id -u) PGID=$(id -g) docker compose up -d
+```
+
+Dopo l’avvio, verifica lo stato del servizio
+
+```bash
+curl -fsS http://localhost:8001/health
+```
+
+Nelle [impostazioni di elaborazione del karaoke](../configuration/karaoke-processing.md) dell’applicazione, imposta l’URL del servizio su `http://<host>:8001` usando l’indirizzo del server sulla rete locale. Seleziona **Sherpa+Spleeter** e **fp16**, quindi salva. La configurazione per CPU è completa.
+
+## Servizio completo con Demucs e WhisperX { #demucs_svc }
+
+I passaggi seguenti si riferiscono a Windows e PowerShell. Su Linux segui gli stessi passaggi adattando i comandi alla tua shell.
 
 ### 1. Installare [Python 3.10](https://www.python.org/downloads/release/python-3100/). {#1-install-python-310httpswwwpythonorgdownloadsreleasepython-3100}
 
